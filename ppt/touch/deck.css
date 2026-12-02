@@ -1,0 +1,259 @@
+/* ============================================================
+   簡報共用樣式（Reveal.js 6）
+   用法：
+     <link rel="stylesheet" href="vendor/dist/reveal.css" />
+     <link rel="stylesheet" href="vendor/dist/theme/black.css" />
+     <link rel="stylesheet" href="deck.css" />
+   配色集中在下面的 :root，改一處全站生效。
+   ============================================================ */
+
+:root {
+  --bg:        #0d0d10;
+  --bg-soft:   #17171d;
+  --line:      #2a2a33;
+  --fg:        #ececf1;
+  --fg-dim:    #9a9aa8;
+  --accent:    #6ee7b7;
+  --accent-2:  #7c9cff;
+  --warn:      #fbbf24;
+}
+
+.reveal-viewport { background: var(--bg); }
+
+.reveal {
+  font-family: "Inter", "Helvetica Neue", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  color: var(--fg);
+  font-size: 30px;
+  letter-spacing: 0.01em;
+}
+
+.reveal .slides { text-align: left; }
+.reveal .slides section { padding: 0 8px; }
+
+.reveal h1, .reveal h2, .reveal h3, .reveal h4 {
+  font-family: inherit;
+  color: var(--fg);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  text-transform: none;
+  line-height: 1.25;
+  margin: 0 0 0.5em;
+}
+.reveal h1 { font-size: 2.15em; }
+.reveal h2 { font-size: 1.45em; }
+.reveal h3 { font-size: 1.05em; }
+
+.reveal p, .reveal li { line-height: 1.6; }
+.reveal p { margin: 0 0 0.7em; }
+.reveal ul, .reveal ol { margin: 0 0 0.6em 1.1em; }
+.reveal li { margin-bottom: 0.45em; }
+.reveal li::marker { color: var(--accent); }
+.reveal strong { color: var(--accent); font-weight: 700; }
+.reveal em { color: var(--accent-2); font-style: normal; }
+.reveal a { color: var(--accent-2); text-decoration: none; border-bottom: 1px solid rgba(124,156,255,.35); }
+
+/* 顶部小标签 */
+.eyebrow {
+  font-size: 0.5em;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--fg-dim);
+  margin-bottom: 1.1em;
+  display: flex;
+  align-items: center;
+  gap: 0.7em;
+}
+.eyebrow::before {
+  content: "";
+  width: 1.8em; height: 2px;
+  background: var(--accent);
+  display: inline-block;
+}
+
+/* 封面 */
+.cover { text-align: left; }
+.cover h1 { font-size: 2.6em; line-height: 1.15; margin-bottom: 0.35em; }
+.cover h1 .grad {
+  background: linear-gradient(100deg, var(--accent), var(--accent-2));
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.cover .sub { color: var(--fg-dim); font-size: 0.72em; max-width: 22em; }
+.cover .meta {
+  margin-top: 1.6em; font-size: 0.5em; color: var(--fg-dim);
+  border-top: 1px solid var(--line); padding-top: 0.9em;
+  display: flex; gap: 2em;
+}
+
+/* 卡片 / 双栏 */
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+.grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+
+.card {
+  background: var(--bg-soft);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 20px 22px;
+}
+.card h3 { font-size: 0.72em; margin-bottom: 0.35em; color: var(--accent); }
+.card p { font-size: 0.58em; color: var(--fg-dim); margin: 0; line-height: 1.55; }
+.card .num {
+  font-size: 0.5em; color: var(--fg-dim); letter-spacing: 0.1em;
+  display: block; margin-bottom: 0.6em;
+}
+
+/* 表格 */
+.reveal table { width: 100%; border-collapse: collapse; font-size: 0.58em; }
+.reveal table th {
+  text-align: left; color: var(--fg-dim); font-weight: 600;
+  font-size: 0.9em; letter-spacing: 0.06em; text-transform: uppercase;
+  border-bottom: 1px solid var(--line); padding: 10px 12px;
+}
+.reveal table td { padding: 11px 12px; border-bottom: 1px solid var(--line); color: var(--fg); }
+.reveal table tr:last-child td { border-bottom: none; }
+.reveal table td:first-child { color: var(--accent); font-weight: 600; }
+
+/* 代码 */
+.reveal pre {
+  width: 100%; margin: 0; font-size: 0.58em;
+  box-shadow: none; border: 1px solid var(--line); border-radius: 12px;
+}
+.reveal pre code {
+  background: var(--bg-soft);
+  padding: 18px 20px; border-radius: 12px;
+  max-height: 460px; line-height: 1.5;
+}
+.reveal code:not(pre code) {
+  background: rgba(110,231,183,.1); color: var(--accent);
+  padding: 0.12em 0.4em; border-radius: 5px; font-size: 0.9em;
+}
+
+/* 引言 */
+.quote {
+  border-left: 3px solid var(--accent);
+  padding: 0.2em 0 0.2em 1em;
+  font-size: 0.78em; color: var(--fg); line-height: 1.65;
+}
+.quote span { display: block; font-size: 0.62em; color: var(--fg-dim); margin-top: 0.9em; }
+
+/* 结尾 */
+.end { text-align: center; }
+.end h1 { font-size: 2.2em; margin-bottom: 0.4em; }
+.end .hint { color: var(--fg-dim); font-size: 0.6em; }
+
+.kbd {
+  display: inline-block; min-width: 1.9em; text-align: center;
+  background: var(--bg-soft); border: 1px solid var(--line);
+  border-bottom-width: 2px; border-radius: 6px;
+  padding: 0.1em 0.45em; font-size: 0.85em; color: var(--fg);
+}
+
+.reveal .slide-number {
+  background: transparent; color: var(--fg-dim); font-size: 14px;
+}
+.reveal .progress { color: var(--accent); height: 3px; }
+.reveal .controls { color: var(--accent); }
+
+/* ============================================================
+   虚拟鼠标  ☝️🤓
+   隐藏系统指针，用"举手指向的学霸"当指针跟随鼠标。
+   热点 = 食指指尖，固定在 #vcursor 的原点 (0,0)。
+
+   下面的比例是实测 Segoe UI Emoji 字形墨迹得来的（font-size 归一化）：
+     手 ☝️  advance 1.373em · 墨迹 x 0.310→1.025 · y 0.040→1.070
+              指尖 (0.9225, 0.040)
+     脸 🤓  advance 1.062em · 墨迹 x 0.005→0.990 · y 0.205→1.125
+   → 手整体平移 (-0.9225em, -0.040em) 后，指尖正好落在原点。
+
+   版面（单位 = 手的 font-size H）：
+     手墨迹  x -0.61→0.10 · y 0→1.03
+     脸墨迹  x -0.28→0.85 · y 0.35→1.41   （脸比手大，压在头的左上方）
+     整体包围盒 x -0.61→0.85 · y 0→1.41  → 中心 (0.12, 0.70)
+     摆动轴  (0.12, 0.56)  中心往上一点，像挂着晃
+   ============================================================ */
+html.vcursor-on,
+html.vcursor-on * { cursor: none !important; }
+
+#vcursor {
+  position: fixed;
+  top: 0; left: 0;
+  width: 0; height: 0;
+  z-index: 9999;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .22s ease;
+  will-change: transform;
+  /* 必须单独指定 emoji 字体，否则 ☝ 会被中文字体接走变成黑白字形 */
+  font-family: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji",
+               "Segoe UI Symbol", sans-serif;
+  --vc-hand: clamp(40px, 3.7vw, 62px);
+  --vc-face: calc(var(--vc-hand) * 1.15);
+}
+#vcursor.on { opacity: 1; }
+
+/* 摆动层：绕「中心上方一点」旋转，角度由 JS 按水平速度驱动 */
+#vcursor .vc-sway {
+  position: absolute;
+  left: 0; top: 0;
+  width: 0; height: 0;
+  transform-origin: calc(var(--vc-hand) * 0.12) calc(var(--vc-hand) * 0.56);
+  will-change: transform;
+}
+
+/* 缩放锚点就是指尖（按下去时收一下） */
+#vcursor .vc-tip {
+  position: absolute;
+  left: 0; top: 0;
+  width: 0; height: 0;
+  transform: scale(1);
+  rotate: 0deg;
+  transform-origin: 0 0;
+  transition: transform .13s cubic-bezier(.34, 1.56, .64, 1),
+              rotate .62s cubic-bezier(.55, 0, .2, 1);
+}
+#vcursor.press .vc-tip { transform: scale(.88); }
+
+/* 翻过来：绕指尖转 180°，手从下面甩到上面，变成由上往下「戳」。
+   页面脚本在需要时给 #vcursor 加 .flipped（例如去戳電極）。 */
+#vcursor.flipped .vc-tip { rotate: 180deg; }
+
+/* 脸在下，手在上：DOM 里脸在前，手才会盖在头上 */
+#vcursor .vc-face {
+  position: absolute;
+  left: calc(var(--vc-hand) * -0.286);
+  top:  calc(var(--vc-hand) * 0.114);
+  font-size: var(--vc-face);
+  line-height: 1;
+  white-space: nowrap;
+  filter: drop-shadow(0 7px 12px rgba(0, 0, 0, .5));
+}
+
+#vcursor .vc-hand {
+  position: absolute;
+  left: calc(var(--vc-hand) * -0.9225);
+  top:  calc(var(--vc-hand) * -0.04);
+  font-size: var(--vc-hand);
+  line-height: 1;
+  white-space: nowrap;
+  /* 细描边把手从脸上"抠"出来 */
+  filter: drop-shadow(0 0 1.2px rgba(0, 0, 0, .7))
+          drop-shadow(0 0 1.2px rgba(0, 0, 0, .7))
+          drop-shadow(0 7px 12px rgba(0, 0, 0, .45));
+}
+
+/* 打印 / 导出 PDF 时别把指针印上去 */
+@media print {
+  #vcursor { display: none !important; }
+  html.vcursor-on, html.vcursor-on * { cursor: auto !important; }
+}
+
+/* ============================================================
+   示意图（SVG）常用配色，写 <svg> 时直接引用
+   ============================================================ */
+.fig {
+  width: 100%;
+  height: auto;
+  display: block;
+  font-family: inherit;
+}
+.fig text { font-family: inherit; }

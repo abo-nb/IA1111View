@@ -1,0 +1,2073 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>觸控（螢幕）原理</title>
+
+<link rel="stylesheet" href="vendor/dist/reset.css" />
+<link rel="stylesheet" href="vendor/dist/reveal.css" />
+<link rel="stylesheet" href="vendor/dist/theme/white.css" id="theme" />
+<link rel="stylesheet" href="deck.css" />
+<style>
+/* ============================================================
+   白色擬物（neumorphism）
+   規則：
+     1. 只有黑白灰 —— 原本的綠／藍／琥珀全部換成不同明度的灰，
+        靠「深淺 + 線型（實線／虛線）」區分，不靠色相。
+     2. 所有表面都是「凸起」：右下暗影 + 左上亮影；
+        要「凹下去」的（軌道、凹槽）把兩道陰影改成 inset。
+     3. 大標一律置中。
+   ============================================================ */
+:root {
+  --bg:        #e8eaee;
+  --bg-soft:   #eef0f4;
+  --line:      #d2d6dd;
+  --fg:        #14161a;
+  --fg-dim:    #6d727a;
+  --accent:    #14161a;
+  --accent-2:  #575d67;
+  --warn:      #14161a;
+
+  --nm:        7px 7px 16px rgba(23,29,43,.13), -7px -7px 16px #ffffff;
+  --nm-sm:     4px 4px 10px rgba(23,29,43,.12), -4px -4px 10px #ffffff;
+  --nm-in:     inset 5px 5px 11px rgba(23,29,43,.14), inset -5px -5px 11px #ffffff;
+  --nm-in-sm:  inset 3px 3px 7px rgba(23,29,43,.12), inset -3px -3px 7px #ffffff;
+}
+
+.reveal-viewport {
+  background: radial-gradient(125% 95% at 28% 12%, #f3f5f8 0%, #e7eaef 58%, #dee2e8 100%);
+}
+.reveal { color: var(--fg); }
+
+/* 大標置中 + 極淡的白色浮雕，讓黑字像壓進紙裡 */
+.reveal h1, .reveal h2, .reveal h3, .reveal h4 {
+  color: var(--fg);
+  text-align: center;
+  text-shadow: 0 1px 0 rgba(255,255,255,.95);
+}
+.eyebrow { justify-content: center; }
+.eyebrow::before { background: var(--fg); }
+
+/* 封面也居中 */
+.cover { text-align: center; }
+.cover .sub { margin-left: auto; margin-right: auto; }
+.cover .meta { justify-content: center; }
+
+/* 通用元件：拿掉描邊，改用陰影分層 */
+.card { background: var(--bg-soft); border: none; box-shadow: var(--nm); }
+.card h3 { color: var(--fg); }
+.quote { border-left-color: var(--fg); }
+.kbd { border: none; box-shadow: var(--nm-sm); }
+
+.reveal table th { color: var(--fg-dim); border-bottom-color: var(--line); }
+.reveal table td { border-bottom-color: var(--line); }
+.reveal table td:first-child { color: var(--fg); }
+
+.reveal strong { color: var(--fg); }
+.reveal em { color: var(--accent-2); }
+.reveal a { color: var(--fg); border-bottom-color: var(--line); }
+.reveal li::marker { color: var(--fg-dim); }
+.reveal .progress { color: var(--fg); }
+.reveal .controls { color: var(--fg-dim); }
+.reveal .slide-number { color: var(--fg-dim); }
+
+/* ============================================================
+   這份稿子的順序照使用者給的大綱：電阻式 → 紅外線式 → 電容式，
+   每個家族都是「大字頁 → 演示頁」。
+     1 封面 → 2 三個框 → 3 電阻（標題 + 側視演示）→ 4 四線（四線電阻屏接法）
+     → 5 紅外 → 6 紅外光網格
+     → 7 自電容 → 8 自電容圖（指針翻過來戳電極）→ 9 哪裡會用（三張圖）
+     → 10 互電容 → 11 互電容矩陣 → 12 菱形（手機裡的排法）
+     → 13 總結對照表（無標題）→ 14 謝謝喵
+   ============================================================ */
+
+/* ── 三大家族：三個框 ───────────────────────────────────────
+   P2 與 P3 共用同一個 .pick-stage（同寬同高、同一個位置），
+   這樣換頁時框的座標完全重合，才接得上「長出來」的動畫。
+   ──────────────────────────────────────────────────────── */
+.pick-stage {
+  position: relative;
+  width: 1000px;
+  height: 380px;
+  margin: 0 auto;
+}
+.pk {
+  position: absolute;
+  top: 105px;
+  width: 300px;
+  height: 170px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(150deg, #f9fafc, #e2e6ec);
+  border: none;
+  border-top: 4px solid var(--line);
+  border-radius: 18px;
+  box-shadow: var(--nm);
+  font-size: 40px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--fg);
+  white-space: nowrap;
+}
+.pk-rs { left: 0;     border-top-color: #14161a; }
+.pk-ir { left: 350px; border-top-color: #7d838d; }
+.pk-cp { left: 700px; border-top-color: #c2c7cf; }
+
+/* P3：紅外式那一格長成標題，另外兩格退場 */
+.morph-slide .morph {
+  transition:
+    left   .92s cubic-bezier(.22,.8,.2,1),
+    top    .92s cubic-bezier(.22,.8,.2,1),
+    width  .92s cubic-bezier(.22,.8,.2,1),
+    height .92s cubic-bezier(.22,.8,.2,1),
+    font-size .92s cubic-bezier(.22,.8,.2,1),
+    border-radius .92s cubic-bezier(.22,.8,.2,1),
+    background .92s ease,
+    letter-spacing .92s ease;
+  transition-delay: .12s;
+}
+.morph-slide.present .morph {
+  left: 0;
+  top: 20px;
+  width: 1000px;
+  height: 340px;
+  font-size: 108px;
+  letter-spacing: 0.16em;
+  border-radius: 22px;
+  background: linear-gradient(150deg, #ffffff, #dde2e9 62%);
+}
+.morph .sfx {
+  display: inline-block;
+  overflow: hidden;
+  white-space: nowrap;
+  width: 1.16em;               /* 「式」的寬度（含字距），收起來時才不會把字推歪 */
+  transition: opacity .34s ease, width .5s cubic-bezier(.22,.8,.2,1);
+  transition-delay: .1s;
+}
+.morph-slide.present .morph .sfx { opacity: 0; width: 0; }
+
+.morph-slide .ghost {
+  transition: opacity .5s ease .05s, transform .6s cubic-bezier(.4,0,.2,1) .05s;
+  transform-origin: 50% 50%;
+}
+.morph-slide.present .ghost {
+  opacity: 0;
+  transform: scale(.88);
+}
+
+/* ── 章節大標（P4·P6·P9）─────────────────────────────────────────
+   注意：不能把 .sect 掛在 <section> 上，reveal 的
+   `.reveal .slides>section.present{display:block}` 會蓋掉 display:flex。
+   所以外面一層 section，裡面一層 div.sect。
+   ──────────────────────────────────────────────────────── */
+.sect {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 420px;
+}
+.sect .big {
+  font-size: 4.4em;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  line-height: 1;
+  margin: 0;
+  text-indent: 0.16em;
+}
+.sect .rule {
+  height: 3px;
+  width: 0;
+  margin-top: 0.78em;
+  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+  border-radius: 2px;
+  transition: width .8s cubic-bezier(.22,.8,.2,1) .15s;
+}
+.sect-slide.present .sect .rule { width: 300px; }
+.sect .tag {
+  margin-top: 1em;
+  font-size: 0.55em;
+  letter-spacing: 0.34em;
+  text-indent: 0.34em;
+  color: var(--fg-dim);
+  opacity: 0;
+  transition: opacity .6s ease .55s;
+}
+.sect-slide.present .sect .tag { opacity: 1; }
+
+/* ── 紅外光網格（P5）────────────────────────────────────── */
+.ir-wrap {
+  display: grid;
+  grid-template-columns: 1.95fr 1fr;
+  gap: 26px;
+  align-items: center;
+  margin-top: 0.1em;
+}
+.ir-stage { position: relative; }
+.ir-svg { width: 100%; height: auto; display: block; }
+
+.ir-svg .beam {
+  stroke-width: 1.8;
+  opacity: 0.75;
+  transition: opacity .16s ease, stroke-width .16s ease;
+}
+.ir-svg .beam.v { stroke: #8b919b; }
+.ir-svg .beam.h { stroke: #3f444b; }
+.ir-svg .beam.cut {
+  opacity: 0.95;
+  stroke-width: 3;
+  stroke-dasharray: 7 5;
+}
+.ir-svg .dot {
+  fill: #f4f6f9;
+  stroke: #aeb4bd;
+  stroke-width: 1.6;
+  transition: fill .16s, stroke .16s;
+}
+.ir-svg .dot.hot { fill: #14161a; stroke: #14161a; }
+.ir-svg .frame {
+  fill: #eef0f4;
+  stroke: #d2d6dd;
+  stroke-width: 2;
+  filter: drop-shadow(6px 6px 13px rgba(23,29,43,.16));
+}
+.ir-svg .screen { fill: #dfe3e9; }
+.ir-svg .finger {
+  fill: rgba(20,22,26,.88);
+  stroke: rgba(255,255,255,.9);
+  stroke-width: 2;
+  opacity: 0;
+  transition: opacity .18s ease;
+}
+.ir-svg .halo {
+  fill: none;
+  stroke: #14161a;
+  stroke-width: 2;
+  stroke-dasharray: 5 6;
+  opacity: 0;
+  transition: opacity .18s ease;
+}
+.ir-svg.live .finger,
+.ir-svg.live .halo { opacity: 1; }
+.ir-svg .cap {
+  font-size: 13px;
+  fill: var(--fg-dim);
+  letter-spacing: .08em;
+}
+
+.ir-read {
+  background: var(--bg-soft);
+  border: none;
+  border-radius: 16px;
+  box-shadow: var(--nm);
+  padding: 18px 20px;
+  box-sizing: border-box;
+}
+.ir-read .h {
+  font-size: 0.42em;
+  letter-spacing: 0.18em;
+  color: var(--fg-dim);
+  display: flex;
+  align-items: center;
+  gap: 0.7em;
+  margin-bottom: 1em;
+}
+.ir-read .h::before {
+  content: "";
+  width: 1.3em; height: 2px;
+  background: var(--fg);
+  flex: none;
+}
+.ir-xy {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 0.42em 0;
+  border-bottom: 1px dashed var(--line);
+  font-size: 0.46em;
+  color: var(--fg-dim);
+}
+.ir-xy:last-of-type { border-bottom: none; }
+.ir-xy b {
+  font-size: 1.55em;
+  color: var(--fg);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+.ir-xy.sm {
+  font-size: 0.4em;
+  letter-spacing: 0.06em;
+}
+.ir-xy.sm b {
+  font-size: 1.15em;
+  color: var(--accent-2);
+  letter-spacing: 0.08em;
+}
+.ir-read .sum {
+  margin-top: 1em;
+  font-size: 0.44em;
+  color: var(--fg-dim);
+  line-height: 1.5;
+  min-height: 2.6em;
+}
+.ir-read .sum b { color: var(--fg); }
+
+/* ── 自電容（P7）──────────────────────────────────────────
+   一張直式圖擺中間：上面留空，指針翻過來時剛好掛在那裡，
+   下面才是電極。指針戳到電極 → 場線出現、C₀ 變 C₀ + ΔC。
+   整頁只有圖和數字，不寫解釋。
+   ──────────────────────────────────────────────────────── */
+.sc-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 440px;
+}
+.sc-svg { height: 100%; width: auto; display: block; }
+.sc-svg text { font-family: inherit; }
+
+.sc-svg .elec {
+  fill: #14161a;
+  opacity: .92;
+  transition: opacity .25s ease;
+}
+.sc-svg .elec-glow {
+  fill: #14161a;
+  opacity: 0;
+  filter: blur(10px);
+  transition: opacity .3s ease;
+}
+.sc-svg .wire  { stroke: #9aa0a8; stroke-width: 2; }
+.sc-svg .plate { stroke: #14161a; stroke-width: 3; }
+.sc-svg .gnd   { stroke: #6d727a; stroke-width: 2; }
+.sc-svg .field {
+  stroke: #14161a;
+  stroke-width: 2.6;
+  fill: none;
+  stroke-dasharray: 5 6;
+  opacity: 0;
+  transition: opacity .3s ease;
+}
+.sc-svg .lbl {
+  fill: #14161a;
+  font-weight: 700;
+  transition: opacity .2s;
+}
+.sc-svg .readout {
+  fill: #6d727a;
+  text-anchor: middle;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .02em;
+  transition: fill .25s ease;
+}
+.sc-svg.hot .elec      { opacity: 1; }
+.sc-svg.hot .elec-glow { opacity: .2; }
+.sc-svg.hot .field     { opacity: .95; }
+.sc-svg.hot .readout   { fill: #14161a; }
+.sc-svg .zone { fill: transparent; }
+
+/* 電極 → 觸控 IC 的走線。沒觸碰時是靜止的灰線；
+   一碰到就變深、變成流動的虛線，表示訊號正往 IC 送。 */
+.sc-svg .trace {
+  stroke: #9aa0a8;
+  stroke-width: 2;
+  fill: none;
+  transition: stroke .2s ease;
+}
+.sc-svg.hot .trace {
+  stroke: #14161a;
+  stroke-dasharray: 7 7;
+  animation: sc-flow .75s linear infinite;
+}
+@keyframes sc-flow { to { stroke-dashoffset: -14; } }
+
+/* IC 也做成凸起的小方塊，跟其他頁的擬物一致 */
+.sc-svg .chip {
+  fill: #eef0f4;
+  stroke: #c9ced6;
+  stroke-width: 2;
+  filter: drop-shadow(6px 6px 13px rgba(23,29,43,.16));
+  transition: stroke .2s ease;
+}
+.sc-svg.hot .chip { stroke: #14161a; }
+.sc-svg .chip-t { fill: #14161a; font-weight: 700; }
+.sc-svg .sc-tag { fill: #6d727a; letter-spacing: .08em; }
+.sc-svg .pin   { fill: #14161a; }
+
+/* ── 應用（P8）────────────────────────────────────────────
+   只有標題和三張圖，不加文字、不加例子。
+   左欄兩張寬圖上下疊，右邊一張直圖撐滿高度 —— 三張的長寬比差太多，
+   硬拉成同高會有一張被縮到很小。
+   ──────────────────────────────────────────────────────── */
+.shot-slide h2 {
+  text-align: center;
+  margin-bottom: 0.05em;
+}
+.shot-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 34px;
+  margin-top: 0.3em;
+}
+.shot { display: flex; }
+.shot.c { flex-direction: column; gap: 16px; }
+.shot img {
+  display: block;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 16px 34px rgba(23,29,43,.20), 0 2px 6px rgba(23,29,43,.10);
+}
+.shot.a img { width: 500px; }      /* 節奏遊戲 426×240  → 282 高 */
+.shot.b img { height: 500px; }     /* 長鵝     347×424  → 409 寬 */
+.shot.c img { width: 500px; }      /* 滑條   1204×524  → 218 高 */
+
+/* ── 謝謝喵（P12）─────────────────────────────────────────
+   標題在左，九張梗圖排 3×3 在右。
+   ──────────────────────────────────────────────────────── */
+.thanks-wrap {
+  display: grid;
+  grid-template-columns: 1fr 498px;
+  gap: 48px;
+  align-items: center;
+}
+.thanks-wrap h1 {
+  text-align: left;
+  font-size: 3.1em;
+  letter-spacing: 0.06em;
+  margin: 0;
+  line-height: 1.1;
+}
+.thanks-left { min-width: 0; }
+/* 用 .thanks-wrap 前綴壓過 reveal 主題的 .reveal p（否則 margin 會被歸零） */
+.thanks-wrap .thanks-note {
+  margin: 1.5em 0 0;
+  font-size: 0.86em;
+  line-height: 1.65;
+  color: var(--fg-dim);
+  letter-spacing: .01em;
+}
+.thanks-wrap .thanks-note b {
+  color: var(--fg);
+  font-weight: 700;
+  letter-spacing: .04em;
+}
+.thanks-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 158px);
+  gap: 12px;
+}
+.thanks-grid img {
+  width: 158px;
+  height: 158px;
+  object-fit: cover;
+  display: block;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  box-shadow: var(--nm-sm);
+}
+
+/* ── 總結對照表（P11）──────────────────────────────────────
+   最後一列是「典型用途」，收在結論上；表格比預設大一號。
+   ──────────────────────────────────────────────────────── */
+.reveal table.sum { font-size: 0.74em; margin-top: 1.1em; }
+.reveal table.sum th {
+  font-size: 0.82em;
+  letter-spacing: .14em;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--line);
+}
+.reveal table.sum td { padding: 17px 14px; }
+.reveal table.sum tr.last td {
+  border-top: 1px solid var(--line);
+  border-bottom: none;
+  color: var(--fg-dim);
+  font-weight: 500;
+  padding-top: 16px;
+}
+.reveal table.sum tr.last td:first-child { color: var(--fg); }
+
+.sum-take {
+  margin-top: 2.1em;
+  font-size: 0.56em;
+  color: var(--fg-dim);
+  letter-spacing: .02em;
+}
+.sum-take::before {
+  content: "";
+  display: inline-block;
+  width: 1.4em; height: 2px;
+  background: var(--fg);
+  vertical-align: middle;
+  margin-right: .7em;
+}
+
+/* ── 電阻式（P3）──────────────────────────────────────────
+   側視圖：上膜被壓下去碰到下膜，接觸點才導通。
+   指標移過去只是「靠近」（膜微微凹），按住才真的碰上。
+   ──────────────────────────────────────────────────────── */
+.rs-h {
+  font-size: 1.75em;
+  letter-spacing: 0.09em;
+  margin: 0 0 0.42em;
+  line-height: 1.1;
+}
+
+.rs-wrap {
+  display: grid;
+  grid-template-columns: 1.78fr 1fr;
+  gap: 30px;
+  align-items: center;
+  margin-top: 0.1em;
+}
+.rs-stage { position: relative; }
+.rs-svg { width: 100%; height: auto; display: block; }
+.rs-svg .rs-bg {
+  fill: #eef0f4;
+  stroke: none;
+  filter: drop-shadow(6px 6px 13px rgba(23,29,43,.16));
+}
+.rs-svg .rs-top {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.rs-svg .rs-bottom {
+  stroke: #8b929c;
+  stroke-width: 9;
+  stroke-linecap: round;
+}
+/* 間隔點：立在下膜上，把上膜撐開 */
+.rs-svg .rs-spacer { fill: #b9bfc8; }
+/* 接觸點的火花 */
+.rs-svg .rs-spark {
+  fill: #ffffff;
+  stroke: #14161a;
+  stroke-width: 2.5;
+  opacity: 0;
+  filter: drop-shadow(0 0 7px rgba(20, 22, 26, .45));
+  transition: opacity .12s ease;
+}
+.rs-svg.touch .rs-spark { opacity: 1; }
+.rs-svg .rs-lbl {
+  font-size: 15px;
+  fill: #6d727a;
+  letter-spacing: .08em;
+}
+.rs-svg .rs-lbl.sm {
+  font-size: 12px;
+  fill: #9aa0a8;
+  letter-spacing: .12em;
+}
+.rs-svg .rs-hit { fill: transparent; }
+.rs-svg { user-select: none; -webkit-user-select: none; }
+
+.rs-state {
+  font-size: 0.6em;
+  font-weight: 700;
+  color: var(--fg-dim);
+  letter-spacing: .08em;
+  margin-bottom: 1.05em;
+  transition: color .2s ease;
+}
+.rs-state.on { color: var(--fg); }
+
+.rs-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  font-size: 0.44em;
+  color: var(--fg-dim);
+  padding: 0.62em 0;
+  border-bottom: 1px dashed var(--line);
+}
+.rs-row:last-child { border-bottom: none; }
+.rs-row b {
+  font-size: 1.5em;
+  color: var(--fg);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  transition: color .2s ease;
+}
+.rs-row b.on { color: var(--fg); }
+
+
+.rs-foot {
+  margin: 1.1em 0 0;
+  padding-left: 0.85em;
+  border-left: 3px solid var(--fg);
+  font-size: 0.72em;
+  line-height: 1.5;
+  color: #4a4f57;
+  letter-spacing: .01em;
+}
+.rs-foot b { color: var(--fg); font-weight: 700; }
+
+/* ── 四線電阻屏（P4）──────────────────────────────────────
+   兩層膜拆開畫：上膜左右一對電極（X）、下膜上下一對（Y），
+   四條走線接到右邊的控制器。走線刻意排到不交叉；
+   下膜那一對用灰階，跟黑的上膜分開。
+   ──────────────────────────────────────────────────────── */
+.four-wrap {
+  display: flex;
+  justify-content: center;
+  margin-top: 0.1em;
+}
+.four-svg { width: 800px; height: auto; display: block; }
+.four-svg text { font-family: inherit; }
+
+.four-svg .film {
+  fill: #f4f6f9;
+  stroke: #d2d6dd;
+  stroke-width: 1.5;
+  filter: drop-shadow(5px 5px 11px rgba(23,29,43,.10));
+}
+.four-svg .film-bot { fill: #e7eaef; }
+
+.four-svg .bar   { fill: #14161a; }
+.four-svg .bar.y { fill: #575d67; }
+
+.four-svg .lead {
+  fill: none;
+  stroke: #14161a;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.four-svg .lead.y { stroke: #575d67; }
+
+.four-svg .ctrl {
+  fill: #eef0f4;
+  stroke: #c9ced6;
+  stroke-width: 2;
+  filter: drop-shadow(6px 6px 13px rgba(23,29,43,.16));
+}
+.four-svg .pin { fill: #14161a; }
+
+.four-svg .t-film { fill: #6d727a; font-size: 18px; letter-spacing: .06em; }
+.four-svg .t-bar  { fill: #14161a; font-size: 18px; font-weight: 700; }
+.four-svg .t-bar.y { fill: #575d67; }
+.four-svg .t-ctrl { fill: #14161a; font-size: 19px; font-weight: 700; letter-spacing: .08em; }
+.four-svg .t-pin  { fill: #4a4f57; font-size: 17px; font-weight: 700; letter-spacing: .04em; }
+
+/* ============================================================
+   第 10 頁：互電容矩陣 —— 逐行掃描 + 實測讀數
+   Tx 逐行激勵、Rx 逐列讀值，每個交點顯示當下的互電容 (pF)
+   指標移到格子 = 手指；點擊 = 釘住（最多兩根）
+   ============================================================ */
+.mtx-wrap {
+  display: grid;
+  grid-template-columns: 1.95fr 1fr;
+  gap: 26px;
+  align-items: center;
+  margin-top: 0.2em;
+}
+.mtx-stage { position: relative; }
+.mtx { width: 100%; height: auto; display: block; }
+
+/* ── 矩陣線 ── */
+.mtx .ln {
+  stroke-width: 2;
+  opacity: 0.62;
+  transition: opacity .2s ease, stroke-width .2s ease;
+}
+.mtx .ln.tx { stroke: #7d838d; }
+.mtx .ln.rx { stroke: #2f343a; }
+/* 正在被激勵的那一行 */
+.mtx .ln.scan { opacity: 0.95; stroke-width: 3.2; }
+/* 被釘住的 */
+.mtx .ln.hot  { opacity: 1; stroke-width: 3.4; }
+
+/* ── 交點 ── */
+.mtx .dot {
+  fill: #f7f9fb;
+  stroke: #949aa4;
+  stroke-width: 1.5;
+  transition: fill .15s, stroke .15s;
+}
+.mtx .cell.hov .dot  { fill: #dfe3e9; stroke: #6d727a; }
+.mtx .cell.p0 .dot   { fill: #14161a; stroke: #ffffff; }
+.mtx .cell.p1 .dot   { fill: #7d838d; stroke: #ffffff; }
+
+/* 環 */
+.mtx .ring {
+  fill: none;
+  stroke-width: 2;
+  opacity: 0;
+  transition: opacity .15s;
+}
+.mtx .cell.hov .ring { stroke: #6d727a; opacity: .55; stroke-dasharray: 4 5; }
+.mtx .cell.p0 .ring  { stroke: #14161a; opacity: .9; }
+.mtx .cell.p1 .ring  { stroke: #7d838d; opacity: .9; }
+
+/* 讀數：描一圈背景色，才不會被環或網格線切斷 */
+.mtx .val {
+  font-size: 13px;
+  font-weight: 600;
+  text-anchor: middle;
+  fill: var(--fg-dim);
+  font-variant-numeric: tabular-nums;
+  paint-order: stroke;
+  stroke: #e8eaee;
+  stroke-width: 3px;
+  stroke-linejoin: round;
+  transition: fill .18s;
+}
+.mtx .val.idle { fill: #9aa0a8; }
+.mtx .val.old  { fill: #7d838d; }        /* 上一輪掃到的舊值 */
+.mtx .val.low  { fill: #14161a; font-weight: 700; }
+.mtx .val.old.low { fill: #6d727a; }     /* 舊值又是低的，更暗一點 */
+
+/* 座標標籤 */
+.mtx .lbl {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  opacity: 0;
+  paint-order: stroke;
+  stroke: #e8eaee;
+  stroke-width: 4px;
+  stroke-linejoin: round;
+  transition: opacity .15s;
+}
+.mtx .cell.p0 .lbl { opacity: 1; fill: #14161a; }
+.mtx .cell.p1 .lbl { opacity: 1; fill: #575d67; }
+
+/* 命中區 */
+.mtx .hit { fill: transparent; pointer-events: all; }
+
+/* ── 圖例 ── */
+.mtx-legend {
+  display: flex;
+  gap: 1.5em;
+  font-size: 0.42em;
+  color: var(--fg-dim);
+  margin-top: 0.85em;
+  align-items: center;
+}
+.mtx-legend span { display: inline-flex; align-items: center; gap: 0.5em; }
+.sw { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex: none; }
+.sw.tx { background: #9aa0a8; }
+.sw.p0 { background: #14161a; }
+.sw.rx { background: #4c525a; }
+.sw.p1 { background: #7d838d; }
+
+/* ── 菱形圖案（P11）────────────────────────────────────────
+   手機的互電容不是直線，是一整片菱形：Tx 菱形橫向串成一列、
+   Rx 菱形縱向串成一欄，兩者在交點上不導通，所以 Rx 要「跨橋」跳過 Tx。
+   ──────────────────────────────────────────────────────── */
+.dia-wrap {
+  display: grid;
+  grid-template-columns: 510px minmax(0, 446px);
+  justify-content: center;
+  gap: 38px;
+  align-items: center;
+  margin-top: 0.1em;
+}
+.dia-stage { min-width: 0; }
+.dia {
+  width: 510px;
+  height: 448px;
+  display: block;
+  margin: 0 auto;
+}
+.dia text { font-family: inherit; }
+
+/* 菱形：Tx 淺、Rx 深，靠明度分兩組（跟矩陣頁的 Tx／Rx 一致） */
+.dia .d-tx { fill: #ffffff; stroke: #9aa0a8; stroke-width: 1.6; }
+.dia .d-rx { fill: #aeb6c2; stroke: #14161a; stroke-width: 1.6; }
+
+/* 串接線：Tx 橫向（淺、粗），Rx 縱向（深、細） */
+.dia .c-tx { stroke: #8b929c; stroke-width: 3.4; }
+.dia .c-rx { stroke: #14161a; stroke-width: 2.4; fill: none; }
+
+/* 一個節點 */
+.dia .node {
+  fill: none;
+  stroke: #14161a;
+  stroke-width: 1.7;
+  stroke-dasharray: 5 4;
+}
+
+/* 右邊三張說明卡 */
+.dia-side {
+  display: flex;
+  flex-direction: column;
+  gap: 17px;
+}
+.dia-card {
+  background: var(--bg-soft);
+  border-radius: 16px;
+  box-shadow: var(--nm);
+  padding: 15px 20px 16px;
+}
+.dia-card h3 {
+  font-size: 0.5em;
+  font-weight: 700;
+  letter-spacing: .06em;
+  color: var(--fg);
+  margin: 0 0 0.32em;
+  text-align: left;
+  text-shadow: none;
+}
+.dia-card p {
+  font-size: 0.43em;
+  line-height: 1.62;
+  color: #4a4f57;
+  margin: 0;
+  text-align: left;
+}
+.dia-card b { color: var(--fg); font-weight: 700; }
+
+.dia-legend {
+  display: flex;
+  gap: 1.4em;
+  font-size: 0.4em;
+  color: var(--fg-dim);
+  margin-top: 0.9em;
+  align-items: center;
+  justify-content: center;
+}
+.dia-legend span { display: inline-flex; align-items: center; gap: 0.45em; }
+.dia-legend i {
+  width: 13px; height: 13px;
+  display: inline-block;
+  flex: none;
+  transform: rotate(45deg);
+  border-radius: 2px;
+}
+.dia-legend i.tx { background: #ffffff; border: 1.5px solid #9aa0a8; }
+.dia-legend i.rx { background: #aeb6c2; border: 1.5px solid #14161a; }
+.dia-legend i.nd {
+  width: 14px; height: 14px;
+  border-radius: 50%;
+  transform: none;
+  border: 1.5px dashed #14161a;
+}
+
+/* ── 讀數面板 ── */
+.mtx-readout {
+  background: var(--bg-soft);
+  border: none;
+  border-radius: 16px;
+  box-shadow: var(--nm);
+  padding: 16px 18px;
+  box-sizing: border-box;
+}
+.ro-head {
+  font-size: 0.42em;
+  letter-spacing: .16em;
+  color: var(--fg-dim);
+  display: flex;
+  align-items: center;
+  gap: .7em;
+  margin-bottom: .9em;
+}
+.ro-head::before {
+  content: "";
+  width: 1.3em; height: 2px;
+  background: var(--fg);
+  flex: none;
+}
+.ro-head b { color: var(--fg); font-weight: 700; letter-spacing: .06em; }
+
+.ro-bars { display: flex; flex-direction: column; gap: .45em; }
+.bar-row {
+  display: grid;
+  grid-template-columns: 2.4em 2.6em 1fr;
+  align-items: center;
+  gap: .5em;
+  font-size: 0.42em;
+}
+.bar-k { color: var(--fg-dim); letter-spacing: .05em; }
+.bar-v {
+  color: var(--fg); font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.bar-row.low .bar-v { color: var(--fg); }
+.bar-track {
+  height: 6px;
+  background: #e2e6ec;
+  border-radius: 3px;
+  box-shadow: var(--nm-in-sm);
+  overflow: hidden;
+}
+.bar-track i {
+  display: block;
+  height: 100%;
+  width: 0;
+  border-radius: 3px;
+  background: #14161a;
+  transition: width .3s cubic-bezier(.4,0,.2,1), background .2s;
+}
+.bar-row.low .bar-track i { background: #7d838d; }
+/* 這一輪還沒讀到的列：用上一輪的值，壓暗 */
+.bar-row.old { opacity: .42; }
+
+.ro-foot {
+  font-size: 0.42em;
+  color: var(--fg-dim);
+  margin-top: 1em;
+  line-height: 1.55;
+  min-height: 2.6em;
+}
+.ro-foot b { color: var(--fg); }
+
+
+/* 列印時把讀數統一亮度，不要有的亮有的暗 */
+@media print {
+  .mtx .val, .mtx .val.old, .mtx .val.idle { fill: #6d727a !important; }
+  .mtx .val.low, .mtx .val.old.low { fill: #14161a !important; }
+  .bar-row.old { opacity: 1; }
+}
+
+@media print {
+  .morph-slide .morph,
+  .morph-slide .ghost { transition: none; }
+}
+</style>
+</head>
+<body>
+
+<!-- 虚拟鼠标（指尖 = 热点，即本元素的 0,0 点） -->
+<div id="vcursor" aria-hidden="true">
+  <div class="vc-sway"><div class="vc-tip">
+    <span class="vc-face">🤓</span>
+    <span class="vc-hand">☝️</span>
+  </div></div>
+</div>
+
+<div class="reveal">
+<div class="slides">
+
+  <!-- ═══════ 1 封面 ═══════ -->
+  <section class="cover">
+    <h1>觸控（螢幕）原理<span style="font-size:.62em">😋</span></h1>
+    <p class="sub">嘻嘻嘻哈</p>
+    <aside class="notes">
+      開場一句話就夠：我們每天都在滑，但螢幕其實不知道「你」在哪，它只知道某個物理量變了。
+      接下來先看三種完全不同的物理，再挑一種拆開。
+    </aside>
+  </section>
+
+  <!-- ═══════ 2 三個框 ═══════ -->
+  <section>
+    <div class="pick-stage">
+      <div class="pk pk-rs">電阻式</div>
+      <div class="pk pk-ir">紅外式</div>
+      <div class="pk pk-cp">電容式</div>
+    </div>
+    <aside class="notes">
+      這一頁刻意只有三個詞，不加任何說明。
+      先讓觀眾看到「有三條路」，再一條一條走進去。
+      電阻式排最左，因為下一頁就從它開始。
+    </aside>
+  </section>
+
+  <!-- ═══════ 3 電阻式（側視 + 演示）═══════ -->
+  <section>
+    <h2 class="rs-h">電阻</h2>
+
+    <div class="rs-wrap">
+      <div class="rs-stage">
+        <svg id="rs" class="rs-svg" viewBox="0 30 560 240" role="img" aria-label="電阻式觸控側視示意圖">
+          <rect class="rs-bg" x="10" y="52" width="540" height="196" rx="12"/>
+
+          <!-- 間隔點：立在下膜上，把上膜撐開，兩層不接觸 -->
+          <g>
+            <rect class="rs-spacer" x="150" y="134" width="7" height="48" rx="3.5"/>
+            <rect class="rs-spacer" x="225" y="134" width="7" height="48" rx="3.5"/>
+            <rect class="rs-spacer" x="300" y="134" width="7" height="48" rx="3.5"/>
+            <rect class="rs-spacer" x="375" y="134" width="7" height="48" rx="3.5"/>
+            <rect class="rs-spacer" x="450" y="134" width="7" height="48" rx="3.5"/>
+          </g>
+
+          <line class="rs-bottom" x1="96" y1="182" x2="508" y2="182"/>
+          <path id="rs-top" class="rs-top" d="M 96 134 L 508 134"/>
+          <circle id="rs-spark" class="rs-spark" cx="280" cy="182" r="9"/>
+
+          <text class="rs-lbl" x="34" y="108">上膜 · ITO 導電膜</text>
+          <text class="rs-lbl sm" x="34" y="160">間隔點</text>
+          <text class="rs-lbl" x="34" y="216">下膜 · ITO 導電膜</text>
+
+          <rect id="rs-hit" class="rs-hit" x="40" y="60" width="480" height="200"/>
+        </svg>
+      </div>
+
+      <div class="ir-read">
+        <div class="h">接觸狀態</div>
+        <div class="rs-state" id="rs-state">未接觸</div>
+        <div class="rs-row"><span>觸點 → 左電極</span><b id="rs-rl">∞</b></div>
+        <div class="rs-row"><span>觸點 → 右電極</span><b id="rs-rr">∞</b></div>
+        <div class="rs-row"><span>X 座標</span><b id="rs-x">—</b></div>
+      </div>
+    </div>
+
+    <p class="rs-foot">導電膜是 <b>ITO</b>（氧化銦錫），一種透明且導電的材料</p>
+
+    <aside class="notes">
+      先讓指針在畫面上左右移 —— 上膜會微微凹下去，但不會通，兩段都還是無限大。
+      然後壓下去（按住左鍵），膜真的碰到下膜，迴路閉合，觸點把上膜切成左右兩段。
+      關鍵是：兩段加起來永遠是 640 Ω，變的只有比例 ——
+      往左壓左邊小、往右壓左邊大，控制器讀的就是這個比例。
+      所以位置是「比」出來的，不是量絕對電阻量出來的；接觸電阻不穩也不影響讀值。
+      也順便解釋了它的兩個缺點 —— 要用力、而且膜會磨。
+    </aside>
+  </section>
+
+  <!-- ═══════ 4 四線（四線電阻屏接法）═══════ -->
+  <section>
+    <h2 class="rs-h">四線</h2>
+
+    <div class="four-wrap">
+      <svg id="four" class="four-svg" viewBox="26 66 780 444" role="img" aria-label="四線電阻屏接線示意圖">
+        <!-- 走線：先畫，讓它從膜底下出來 -->
+        <path class="lead"   d="M390 171 H540 V236 H620"/>
+        <path class="lead"   d="M110 171 H62 V272 H620"/>
+        <path class="lead y" d="M390 336 H410 V306 H620"/>
+        <path class="lead y" d="M390 474 H500 V342 H620"/>
+
+        <!-- 上膜：左右一對電極 -->
+        <rect class="film" x="110" y="96" width="280" height="150" rx="6"/>
+        <rect class="bar" x="110" y="96" width="12" height="150" rx="3"/>
+        <rect class="bar" x="378" y="96" width="12" height="150" rx="3"/>
+        <text class="t-film" x="134" y="130">上膜</text>
+        <text class="t-bar" x="132" y="182">X−</text>
+        <text class="t-bar" x="368" y="182" text-anchor="end">X+</text>
+
+        <!-- 下膜：上下一對電極 -->
+        <rect class="film film-bot" x="110" y="330" width="280" height="150" rx="6"/>
+        <rect class="bar y" x="110" y="330" width="280" height="12" rx="3"/>
+        <rect class="bar y" x="110" y="468" width="280" height="12" rx="3"/>
+        <text class="t-film" x="134" y="366">下膜</text>
+        <text class="t-bar y" x="250" y="368" text-anchor="middle">Y−</text>
+        <text class="t-bar y" x="250" y="460" text-anchor="middle">Y+</text>
+
+        <!-- 控制器 -->
+        <rect class="ctrl" x="620" y="170" width="150" height="250" rx="14"/>
+        <text class="t-ctrl" x="695" y="206" text-anchor="middle">控制器</text>
+        <circle class="pin" cx="620" cy="236" r="4"/>
+        <circle class="pin" cx="620" cy="272" r="4"/>
+        <circle class="pin" cx="620" cy="306" r="4"/>
+        <circle class="pin" cx="620" cy="342" r="4"/>
+        <text class="t-pin" x="634" y="241">X+</text>
+        <text class="t-pin" x="634" y="277">X−</text>
+        <text class="t-pin" x="634" y="311">Y−</text>
+        <text class="t-pin" x="634" y="347">Y+</text>
+      </svg>
+    </div>
+
+    <aside class="notes">
+      「四線」指的是上膜一對（左右）、下膜一對（上下），總共四條線接到控制器。
+      量 X 的時候，控制器在上膜兩端加電壓，手指壓下去讓兩層接觸，下膜就變成一根探針，
+      把觸點上的電壓傳回去 —— 那個電壓就是 X 的比例。
+      量 Y 時角色互換：下膜通電、上膜當探針。
+      所以同一個點要量兩次，一次 X 一次 Y —— 這也是它比電容慢的原因之一。
+    </aside>
+  </section>
+
+  <!-- ═══════ 5 紅外 ═══════ -->
+  <section class="sect-slide">
+    <div class="sect">
+      <h1 class="big">紅外</h1>
+      <div class="rule"></div>
+      <div class="tag">紅外式</div>
+    </div>
+    <aside class="notes">
+      電阻要壓下去才通，紅外連碰都不用碰 —— 它改成「擋住光」。
+      這頁只有一個詞，停兩秒再翻。
+    </aside>
+  </section>
+
+  <!-- ═══════ 5 紅外光網格演示 ═══════ -->
+  <section>
+    <div class="eyebrow">紅外式 · 光網格</div>
+
+    <div class="ir-wrap">
+      <div class="ir-stage">
+        <svg id="ir" class="ir-svg" viewBox="0 0 620 400" role="img" aria-label="紅外線觸控光網格示意圖">
+          <!-- 邊框與螢幕 -->
+          <rect class="frame" x="50" y="50" width="520" height="300" rx="8"/>
+          <rect class="screen" x="80" y="80" width="460" height="240"/>
+          <!-- 光束與發射／接收點由 JS 產生 -->
+          <g id="ir-beams"></g>
+          <g id="ir-dots"></g>
+          <circle class="halo" id="ir-halo" cx="0" cy="0" r="38"/>
+          <circle class="finger" id="ir-finger" cx="0" cy="0" r="20"/>
+          <text class="cap" x="50" y="34">發射</text>
+          <text class="cap" x="310" y="378" text-anchor="middle">接收</text>
+        </svg>
+      </div>
+
+      <div class="ir-read">
+        <div class="h">觸點座標</div>
+        <div class="ir-xy"><span>X</span><b id="ir-x">—</b></div>
+        <div class="ir-xy"><span>Y</span><b id="ir-y">—</b></div>
+        <div class="ir-xy sm"><span>縱向光束</span><b id="ir-v">—</b></div>
+        <div class="ir-xy sm"><span>橫向光束</span><b id="ir-h">—</b></div>
+        <div class="sum" id="ir-sum">無遮斷</div>
+      </div>
+    </div>
+
+    <aside class="notes">
+      紅外的做法：邊框一邊發射、對邊接收，形成一張看不見的光網格。
+      手指擋住哪一條，那一條就斷 → 控制器記下「第幾條縱的、第幾條橫的」，座標就出來了。
+      指針移到畫面中央偏左試試，會同時遮斷兩條縱線 —— 因為手指有寬度，
+      所以真實的控制器是取「被遮斷光束的質心」，這也是為什麼解析度會被光束間距卡住。
+      它不怕刮、可以做大尺寸，但怕灰塵、怕強光，而且只有一個接觸點時最準。
+    </aside>
+  </section>
+  <!-- ═══════ 6 自電容 ═══════ -->
+  <section class="sect-slide">
+    <div class="sect">
+      <h1 class="big">自電容</h1>
+      <div class="rule"></div>
+      <div class="tag">電容式</div>
+    </div>
+    <aside class="notes">
+      從紅外轉進電容式。這頁只有一個詞，停兩秒再翻。
+    </aside>
+  </section>
+
+  <!-- ═══════ 7 自電容圖 + 指針戳電極 ═══════ -->
+  <section>
+    <div class="sc-stage">
+      <svg id="sc" class="sc-svg" viewBox="0 100 780 400" role="img" aria-label="自電容示意圖：電極接往觸控 IC">
+        <!-- 讀值 -->
+        <text id="sc-read" class="readout" x="230" y="152" font-size="40">C₀ = 2.50 pF</text>
+
+        <!-- 場線：戳下去才出現 -->
+        <g class="field">
+          <path d="M168 186 C 160 222, 162 260, 169 296"/>
+          <path d="M230 186 L 230 296"/>
+          <path d="M292 186 C 300 222, 298 260, 291 296"/>
+        </g>
+
+        <!-- 電極 -->
+        <rect class="elec-glow" x="116" y="282" width="228" height="60" rx="20"/>
+        <rect class="elec" x="130" y="298" width="200" height="28" rx="7"/>
+        <text class="sc-tag" x="100" y="318" font-size="18" text-anchor="end">電極</text>
+
+        <!-- 電極 → 觸控 IC -->
+        <line class="trace" x1="330" y1="312" x2="480" y2="312"/>
+        <rect class="chip" x="480" y="266" width="200" height="92" rx="14"/>
+        <circle class="pin" cx="480" cy="312" r="4.5"/>
+        <text class="chip-t" x="580" y="322" font-size="30" text-anchor="middle">觸控 IC</text>
+
+        <!-- 電極 → 對地電容 -->
+        <line class="wire"  x1="230" y1="326" x2="230" y2="376"/>
+        <line class="plate" x1="162" y1="376" x2="298" y2="376"/>
+        <line class="plate" x1="162" y1="392" x2="298" y2="392"/>
+        <line class="wire"  x1="230" y1="392" x2="230" y2="438"/>
+        <line class="gnd"   x1="194" y1="438" x2="266" y2="438"/>
+        <line class="gnd"   x1="204" y1="448" x2="256" y2="448"/>
+        <line class="gnd"   x1="214" y1="457" x2="246" y2="457"/>
+
+        <text id="sc-lbl" class="lbl" x="312" y="390" font-size="28">C₀</text>
+
+        <!-- 戳的範圍 -->
+        <rect id="sc-zone" class="zone" x="100" y="294" width="260" height="84"/>
+      </svg>
+    </div>
+
+    <aside class="notes">
+      這頁不寫解釋，只讓指針去戳。
+      指針一碰到電極，手會繞著指尖翻過來、變成由上往下戳，同時場線出現、讀值從 2.50 跳到 3.42。
+      停在那裡讓大家看清楚：變大，不是變小。
+      右邊那顆是觸控 IC —— 電極只是一塊銅，真正在量的是它：一根一根驅動、各自讀回 C₀。
+      然後再補一句：它只知道「有一根被碰到了」，不知道「有幾根」。
+    </aside>
+  </section>
+
+  <!-- ═══════ 8 哪裡會用 ═══════ -->
+  <section class="shot-slide">
+    <h2>哪裡會用</h2>
+
+    <div class="shot-wrap">
+      <div class="shot c">
+        <img src="media/game.gif" alt="節奏遊戲的觸控面板" />
+        <img src="media/image3.jpeg" alt="節奏遊戲的滑條感應區" />
+      </div>
+      <div class="shot b"><img src="media/meme.jpeg" alt="長鵝中秋快樂" /></div>
+    </div>
+
+    <aside class="notes">
+      三張圖放上去就好，不解釋、不舉例。
+      左下是節奏遊戲的滑條 —— 整條都是感應區，玩家拍的是「位置」不是「按鈕」。
+      右邊那張就讓它自己說話，笑完直接收。
+    </aside>
+  </section>
+
+  <!-- ═══════ 9 互電容（大字）═══════ -->
+  <section class="sect-slide">
+    <div class="sect">
+      <h1 class="big">互電容</h1>
+      <div class="rule"></div>
+      <div class="tag">電容式 · 第二層</div>
+    </div>
+    <aside class="notes">
+      自電容只知道「有一根被碰到了」，不知道有幾根。
+      互電容才是多點觸控真正在用的那一層。
+      這頁只有一個詞，停兩秒再翻。
+    </aside>
+  </section>
+
+  <!-- ═══════ 10 互電容演示 ═══════ -->
+  <section>
+    <div class="eyebrow">電容式 · 第二層</div>
+
+    <div class="mtx-wrap">
+      <div class="mtx-stage">
+        <svg id="mtx" class="mtx" viewBox="0 34 500 286" role="img" aria-label="互電容矩陣掃描示意圖">
+          <!-- Tx 橫線（發射，逐行激勵） -->
+          <g id="mtx-tx">
+            <line class="ln tx" data-r="0" x1="44" y1="62"  x2="466" y2="62"/>
+            <line class="ln tx" data-r="1" x1="44" y1="134" x2="466" y2="134"/>
+            <line class="ln tx" data-r="2" x1="44" y1="206" x2="466" y2="206"/>
+            <line class="ln tx" data-r="3" x1="44" y1="278" x2="466" y2="278"/>
+          </g>
+          <!-- Rx 直線（接收） -->
+          <g id="mtx-rx">
+            <line class="ln rx" data-c="0" x1="66"  y1="42" x2="66"  y2="300"/>
+            <line class="ln rx" data-c="1" x1="192" y1="42" x2="192" y2="300"/>
+            <line class="ln rx" data-c="2" x1="318" y1="42" x2="318" y2="300"/>
+            <line class="ln rx" data-c="3" x1="444" y1="42" x2="444" y2="300"/>
+          </g>
+          <g id="mtx-cells"></g>
+          <g id="mtx-hit"></g>
+        </svg>
+
+        <div class="mtx-legend">
+          <span><i class="sw tx"></i>Tx 發射</span>
+          <span><i class="sw rx"></i>Rx 接收</span>
+          <span>數字 = 互電容 (pF)</span>
+        </div>
+      </div>
+
+      <div class="mtx-readout">
+        <div class="ro-head">掃描中 <b id="ro-row">Tx 1</b></div>
+        <div id="ro-bars" class="ro-bars"></div>
+        <div id="ro-foot" class="ro-foot"></div>
+      </div>
+    </div>
+
+    <aside class="notes">
+      先讓它自己跑一輪，不要講話。
+      注意兩件事：一、掃描是一行一行來的，沒掃到的格子讀數是空的；
+      二、手指壓上去的那一格，讀數會從 2.5 掉到 1.3 左右 —— 能量被分走了，所以是「下降」。
+      控制器不需要知道手指的形狀，它只要逐行發射、逐列接收，記下哪個交叉點掉下去，座標就出來了。
+      再點第二個交點，兩根手指各自佔一行一列，四條線交錯卻互不干擾 —— 這就是自電容做不到、互電容做得到的事。
+    </aside>
+  </section>
+  <!-- ═══════ 11 菱形（手機裡的排法）═══════ -->
+  <section>
+    <div class="eyebrow">互電容 · 手機裡怎麼排</div>
+    <h2 class="rs-h">菱形</h2>
+
+    <div class="dia-wrap">
+      <div class="dia-stage">
+      <svg id="dia" class="dia" viewBox="-34 -34 382 336" role="img" aria-label="手機互電容的菱形排列示意圖">
+        <!-- 1. Tx 橫線：在每個交點讓開，讓 Rx 跨過去 -->
+        <line class="c-tx" x1="-26" y1="0" x2="33" y2="0"/>
+        <line class="c-tx" x1="38" y1="0" x2="105" y2="0"/>
+        <line class="c-tx" x1="110" y1="0" x2="177" y2="0"/>
+        <line class="c-tx" x1="182" y1="0" x2="249" y2="0"/>
+        <line class="c-tx" x1="254" y1="0" x2="314" y2="0"/>
+        <line class="c-tx" x1="-26" y1="72" x2="33" y2="72"/>
+        <line class="c-tx" x1="38" y1="72" x2="105" y2="72"/>
+        <line class="c-tx" x1="110" y1="72" x2="177" y2="72"/>
+        <line class="c-tx" x1="182" y1="72" x2="249" y2="72"/>
+        <line class="c-tx" x1="254" y1="72" x2="314" y2="72"/>
+        <line class="c-tx" x1="-26" y1="144" x2="33" y2="144"/>
+        <line class="c-tx" x1="38" y1="144" x2="105" y2="144"/>
+        <line class="c-tx" x1="110" y1="144" x2="177" y2="144"/>
+        <line class="c-tx" x1="182" y1="144" x2="249" y2="144"/>
+        <line class="c-tx" x1="254" y1="144" x2="314" y2="144"/>
+        <line class="c-tx" x1="-26" y1="216" x2="33" y2="216"/>
+        <line class="c-tx" x1="38" y1="216" x2="105" y2="216"/>
+        <line class="c-tx" x1="110" y1="216" x2="177" y2="216"/>
+        <line class="c-tx" x1="182" y1="216" x2="249" y2="216"/>
+        <line class="c-tx" x1="254" y1="216" x2="314" y2="216"/>
+        <!-- 2. Rx 縱線：連續，跨過 Tx -->
+        <line class="c-rx" x1="36" y1="10" x2="36" y2="206"/>
+        <line class="c-rx" x1="108" y1="10" x2="108" y2="206"/>
+        <line class="c-rx" x1="180" y1="10" x2="180" y2="206"/>
+        <line class="c-rx" x1="252" y1="10" x2="252" y2="206"/>
+        <!-- 3. 菱形壓在線上：只有縫隙裡看得到連接 -->
+        <path class="d-tx" d="M0 -26 L26 0 L0 26 L-26 0 Z"/>
+        <path class="d-tx" d="M72 -26 L98 0 L72 26 L46 0 Z"/>
+        <path class="d-tx" d="M144 -26 L170 0 L144 26 L118 0 Z"/>
+        <path class="d-tx" d="M216 -26 L242 0 L216 26 L190 0 Z"/>
+        <path class="d-tx" d="M288 -26 L314 0 L288 26 L262 0 Z"/>
+        <path class="d-tx" d="M0 46 L26 72 L0 98 L-26 72 Z"/>
+        <path class="d-tx" d="M72 46 L98 72 L72 98 L46 72 Z"/>
+        <path class="d-tx" d="M144 46 L170 72 L144 98 L118 72 Z"/>
+        <path class="d-tx" d="M216 46 L242 72 L216 98 L190 72 Z"/>
+        <path class="d-tx" d="M288 46 L314 72 L288 98 L262 72 Z"/>
+        <path class="d-tx" d="M0 118 L26 144 L0 170 L-26 144 Z"/>
+        <path class="d-tx" d="M72 118 L98 144 L72 170 L46 144 Z"/>
+        <path class="d-tx" d="M144 118 L170 144 L144 170 L118 144 Z"/>
+        <path class="d-tx" d="M216 118 L242 144 L216 170 L190 144 Z"/>
+        <path class="d-tx" d="M288 118 L314 144 L288 170 L262 144 Z"/>
+        <path class="d-tx" d="M0 190 L26 216 L0 242 L-26 216 Z"/>
+        <path class="d-tx" d="M72 190 L98 216 L72 242 L46 216 Z"/>
+        <path class="d-tx" d="M144 190 L170 216 L144 242 L118 216 Z"/>
+        <path class="d-tx" d="M216 190 L242 216 L216 242 L190 216 Z"/>
+        <path class="d-tx" d="M288 190 L314 216 L288 242 L262 216 Z"/>
+        <path class="d-rx" d="M36 10 L62 36 L36 62 L10 36 Z"/>
+        <path class="d-rx" d="M108 10 L134 36 L108 62 L82 36 Z"/>
+        <path class="d-rx" d="M180 10 L206 36 L180 62 L154 36 Z"/>
+        <path class="d-rx" d="M252 10 L278 36 L252 62 L226 36 Z"/>
+        <path class="d-rx" d="M36 82 L62 108 L36 134 L10 108 Z"/>
+        <path class="d-rx" d="M108 82 L134 108 L108 134 L82 108 Z"/>
+        <path class="d-rx" d="M180 82 L206 108 L180 134 L154 108 Z"/>
+        <path class="d-rx" d="M252 82 L278 108 L252 134 L226 108 Z"/>
+        <path class="d-rx" d="M36 154 L62 180 L36 206 L10 180 Z"/>
+        <path class="d-rx" d="M108 154 L134 180 L108 206 L82 180 Z"/>
+        <path class="d-rx" d="M180 154 L206 180 L180 206 L154 180 Z"/>
+        <path class="d-rx" d="M252 154 L278 180 L252 206 L226 180 Z"/>
+        <!-- 4. 一個節點（Rx 欄 × Tx 列）-->
+        <circle class="node" cx="180" cy="72" r="18"/>
+      </svg>
+        <div class="dia-legend">
+          <span><i class="tx"></i>Tx 串成一列</span>
+          <span><i class="rx"></i>Rx 串成一欄</span>
+          <span><i class="nd"></i>一個節點 ≈ 4.5 mm</span>
+        </div>
+      </div>
+
+      <div class="dia-side">
+        <div class="dia-card">
+          <h3>為什麼是菱形</h3>
+          <p>手指是圓的。菱形讓節點在各方向的感測面積一致 —— 落在格子正中央或邊角，讀到的量差不多。</p>
+        </div>
+        <div class="dia-card">
+          <h3>跨橋</h3>
+          <p>Tx 串成列、Rx 串成欄；交點不能短路，所以 <b>Rx 要跨過 Tx</b>，中間墊一層絕緣。</p>
+        </div>
+        <div class="dia-card">
+          <h3>做進面板</h3>
+          <p>觸控層直接做進顯示面板（<b>in-cell</b>），不是另外貼上去的 —— 少一片玻璃、少一層貼合。</p>
+        </div>
+      </div>
+    </div>
+
+    <aside class="notes">
+      手機上沒有人用直線 —— 用的是菱形。
+      Tx 一列一列的菱形串起來，Rx 一欄一欄的串起來，兩組像棋盤一樣交錯。
+      交點上兩組不能碰在一起，所以 Rx 要跨過去，中間墊一層絕緣，那一小段叫跨橋。
+      為什麼是菱形而不是正方形？因為手指是圓的，菱形讓每個節點在各方向的感應面積一樣，
+      手指落在格子中間或壓在線上，讀值不會突然掉一半。
+      現在多半直接做進面板裡（in-cell），所以螢幕才能這麼薄。
+      密度大概 4 到 5 mm 一個節點，6.7 吋的螢幕算下來一千多個。
+    </aside>
+  </section>
+
+  <!-- ═══════ 12 總結 ═══════ -->
+  <section>
+    <div class="eyebrow">總結</div>
+
+    <table class="sum">
+      <tr>
+        <th></th>
+        <th>電阻式</th>
+        <th>紅外式</th>
+        <th>電容式</th>
+      </tr>
+      <tr>
+        <td>怎麼感應</td>
+        <td>兩層膜被壓到一起</td>
+        <td>光束被手指遮斷</td>
+        <td>手指把電場分走</td>
+      </tr>
+      <tr>
+        <td>要碰嗎</td>
+        <td>要壓下去</td>
+        <td>不用碰</td>
+        <td>不用碰</td>
+      </tr>
+      <tr>
+        <td>多點</td>
+        <td>不行</td>
+        <td>可以（多組光軸）</td>
+        <td>可以（互電容矩陣）</td>
+      </tr>
+      <tr>
+        <td>怕什麼</td>
+        <td>磨損、刮傷</td>
+        <td>灰塵、強光</td>
+        <td>水、厚手套</td>
+      </tr>
+      <tr class="last">
+        <td>典型用途</td>
+        <td>ATM、POS、工業面板</td>
+        <td>電子白板、大尺寸看板</td>
+        <td>手機、平板</td>
+      </tr>
+    </table>
+
+    <aside class="notes">
+      這頁一句話講完：三種技術都在回答同一個問題 ——「有沒有一個東西碰到我」，
+      只是用的物理量不一樣：電阻、光、電場。
+      所以選技術不是選新舊，是選你要哪一種物理量的脾氣。
+      手機選電容，因為它要靈敏；ATM 選電阻，因為它要確定按到了；
+      大尺寸看板選紅外，因為它便宜又好做大。
+    </aside>
+  </section>
+
+  <!-- ═══════ 14 謝謝喵 ═══════ -->
+  <section class="thanks-slide">
+    <div class="thanks-wrap">
+      <div class="thanks-left">
+        <h1>謝謝喵</h1>
+        <p class="thanks-note">這份簡化了很多東西，尤其是電容那邊 ——<br /><b>聽聽就好。</b></p>
+      </div>
+      <div class="thanks-grid">
+        <img src="media/image5.jpg" alt="梗圖 1" />
+        <img src="media/image6.jpg" alt="梗圖 2" />
+        <img src="media/image7.jpg" alt="梗圖 3" />
+        <img src="media/image8.jpg" alt="梗圖 4" />
+        <img src="media/image9.jpg" alt="梗圖 5" />
+        <img src="media/image10.jpg" alt="梗圖 6" />
+        <img src="media/image11.jpg" alt="梗圖 7" />
+        <img src="media/image12.jpg" alt="梗圖 8" />
+        <img src="media/image13.png" alt="梗圖 9" />
+      </div>
+    </div>
+    <aside class="notes">
+      梗圖隨便放，不用講話，笑完收工。
+      收尾順口補一句：這份把很多東西簡化了，尤其電容那一段，聽聽就好、別當課本。
+    </aside>
+  </section>
+
+</div>
+</div>
+
+<script src="vendor/dist/reveal.js"></script>
+<script src="vendor/dist/plugin/notes.js"></script>
+<script src="vendor/dist/plugin/zoom.js"></script>
+<script>
+Reveal.initialize({
+  hash: true,
+  slideNumber: 'c/t',
+  transition: 'slide',
+  transitionSpeed: 'default',
+  backgroundTransition: 'fade',
+  controls: true,
+  progress: true,
+  center: true,
+  width: 1200,
+  height: 700,
+  margin: 0.06,
+  plugins: [RevealNotes, RevealZoom]
+});
+</script>
+
+<script>
+/* ============================================================
+   P5：紅外光網格
+   - 邊框兩側發射、對邊接收 → 一張光網格
+   - 指針進入畫面 = 一根手指；擋住的光束斷掉
+   - 手指有寬度，所以會同時擋住 1～2 條，取質心當座標
+   ============================================================ */
+(function () {
+  var svg = document.getElementById('ir');
+  if (!svg) return;
+
+  var NS = 'http://www.w3.org/2000/svg';
+  var X0 = 80, X1 = 540, Y0 = 80, Y1 = 320;
+  var NC = 8, NR = 6;
+  var R = 38;                       // 手指半徑（viewBox 單位）
+
+  var COLS = [], ROWS = [];
+  for (var i = 0; i < NC; i++) COLS.push(X0 + i * (X1 - X0) / (NC - 1));
+  for (var j = 0; j < NR; j++) ROWS.push(Y0 + j * (Y1 - Y0) / (NR - 1));
+
+  var gBeams = document.getElementById('ir-beams');
+  var gDots  = document.getElementById('ir-dots');
+  var finger = document.getElementById('ir-finger');
+  var halo   = document.getElementById('ir-halo');
+  var xEl = document.getElementById('ir-x');
+  var yEl = document.getElementById('ir-y');
+  var vEl = document.getElementById('ir-v');
+  var hEl = document.getElementById('ir-h');
+  var sumEl = document.getElementById('ir-sum');
+
+  function mk(tag, attrs) {
+    var n = document.createElementNS(NS, tag);
+    for (var k in attrs) n.setAttribute(k, attrs[k]);
+    return n;
+  }
+
+  var vBeams = [], hBeams = [], dots = [];
+
+  COLS.forEach(function (x) {
+    var ln = mk('line', { class: 'beam v', x1: x, y1: Y0, x2: x, y2: Y1 });
+    gBeams.appendChild(ln);
+    vBeams.push(ln);
+  });
+  ROWS.forEach(function (y) {
+    var ln = mk('line', { class: 'beam h', x1: X0, y1: y, x2: X1, y2: y });
+    gBeams.appendChild(ln);
+    hBeams.push(ln);
+  });
+
+  // 發射端（上、左）與接收端（下、右）
+  COLS.forEach(function (x) {
+    dots.push(mk('circle', { class: 'dot', cx: x, cy: 65, r: 5 }));   // 上：發射
+    gDots.appendChild(dots[dots.length - 1]);
+    dots.push(mk('circle', { class: 'dot', cx: x, cy: 335, r: 4 }));  // 下：接收
+    gDots.appendChild(dots[dots.length - 1]);
+  });
+  ROWS.forEach(function (y) {
+    dots.push(mk('circle', { class: 'dot', cx: 65, cy: y, r: 5 }));   // 左：發射
+    gDots.appendChild(dots[dots.length - 1]);
+    dots.push(mk('circle', { class: 'dot', cx: 555, cy: y, r: 4 }));  // 右：接收
+    gDots.appendChild(dots[dots.length - 1]);
+  });
+
+  var pt = svg.createSVGPoint();
+  var live = false;
+
+  function paint(px, py) {
+    var cutV = [], cutH = [];
+
+    COLS.forEach(function (x, k) {
+      var cut = Math.abs(px - x) <= R;
+      vBeams[k].classList.toggle('cut', cut);
+      if (cut) cutV.push(k);
+    });
+    ROWS.forEach(function (y, k) {
+      var cut = Math.abs(py - y) <= R;
+      hBeams[k].classList.toggle('cut', cut);
+      if (cut) cutH.push(k);
+    });
+
+    // 質心 → 座標（真實控制器就是這樣算的）
+    var cx = cutV.reduce(function (a, k) { return a + COLS[k]; }, 0) / (cutV.length || 1);
+    var cy = cutH.reduce(function (a, k) { return a + ROWS[k]; }, 0) / (cutH.length || 1);
+
+    var nx = Math.max(0, Math.min(1, (cx - X0) / (X1 - X0)));
+    var ny = Math.max(0, Math.min(1, (cy - Y0) / (Y1 - Y0)));
+
+    xEl.textContent = (nx * 100).toFixed(1) + '%';
+    yEl.textContent = (ny * 100).toFixed(1) + '%';
+    vEl.textContent = cutV.length ? cutV.map(function (k) { return 'V' + (k + 1); }).join(' · ') : '—';
+    hEl.textContent = cutH.length ? cutH.map(function (k) { return 'H' + (k + 1); }).join(' · ') : '—';
+
+    sumEl.innerHTML = '遮斷 <b>' + (cutV.length + cutH.length) + '</b> 條 → 取質心';
+
+    finger.setAttribute('cx', cx);
+    finger.setAttribute('cy', cy);
+    halo.setAttribute('cx', cx);
+    halo.setAttribute('cy', cy);
+  }
+
+  svg.addEventListener('pointermove', function (e) {
+    pt.x = e.clientX; pt.y = e.clientY;
+    var p = pt.matrixTransform(svg.getScreenCTM().inverse());
+    if (p.x < X0 - 30 || p.x > X1 + 30 || p.y < Y0 - 30 || p.y > Y1 + 30) {
+      leave();
+      return;
+    }
+    live = true;
+    svg.classList.add('live');
+    paint(p.x, p.y);
+  });
+
+  function leave() {
+    if (!live) return;
+    live = false;
+    svg.classList.remove('live');
+    vBeams.concat(hBeams).forEach(function (ln) { ln.classList.remove('cut'); });
+    xEl.textContent = '—';
+    yEl.textContent = '—';
+    vEl.textContent = '—';
+    hEl.textContent = '—';
+    sumEl.textContent = '無遮斷';
+  }
+  svg.addEventListener('pointerleave', leave);
+
+  if (window.Reveal && Reveal.on) {
+    Reveal.on('slidechanged', function (e) {
+      if (!e.currentSlide.contains(svg)) leave();
+    });
+  }
+})();
+
+/* ============================================================
+   P7：自電容 —— 指針戳電極
+   兩件事分開：
+     1. 指針越過圖的中線 → 繞著指尖翻 180°，手從下面甩到上面，
+        變成由上往下戳（不必碰到電極就會翻）
+     2. 真的壓在電極上 → 電極亮、場線出現、C₀ → C₀ + ΔC
+   ============================================================ */
+(function () {
+  var svg = document.getElementById('sc');
+  if (!svg) return;
+
+  var zone   = document.getElementById('sc-zone');
+  var cur    = document.getElementById('vcursor');
+  var readEl = document.getElementById('sc-read');
+  var lblEl  = document.getElementById('sc-lbl');
+
+  var BASE = 'C₀ = 2.50 pF';
+  var HOT  = 'C = 3.42 pF  ↑';
+
+  var active = false;
+
+  function setHot(on) {                    // 電極的反應
+    svg.classList.toggle('hot', on);
+    readEl.textContent = on ? HOT : BASE;
+    lblEl.textContent  = on ? 'C₀ + ΔC' : 'C₀';
+  }
+
+  function setFlip(on) {                   // 指針翻面
+    if (cur) cur.classList.toggle('flipped', on);
+  }
+
+  function refresh() {
+    var s = (window.Reveal && Reveal.getCurrentSlide) ? Reveal.getCurrentSlide() : null;
+    var was = active;
+    active = !!(s && s.contains(svg));
+    // 只在「離開這一頁」的那一刻清一次。
+    // 原本是每次 pointermove 都清，但 P3 也用同一個 .flipped，會被這裡一直抹掉。
+    if (was && !active) { setHot(false); setFlip(false); }
+  }
+
+  // 指針在電極上方時，手翻過來由上往下戳；過了電極才翻回去
+  var FLIP_Y = 0.58;                       // 圖高的比例，剛好在電極下緣下方
+  document.addEventListener('pointermove', function (e) {
+    if (!active) refresh();                // 保險：直接開在這一頁時不會有 slidechanged
+    if (!active) return;
+    var r = svg.getBoundingClientRect();
+    setFlip(e.clientY < r.top + r.height * FLIP_Y);
+  }, { passive: true });
+
+  zone.addEventListener('pointerenter', function () { setHot(true); });
+  zone.addEventListener('pointerleave', function () { setHot(false); });
+
+  if (window.Reveal && Reveal.on) {
+    Reveal.on('slidechanged', refresh);
+    Reveal.on('ready', refresh);
+  }
+  refresh();
+})();
+</script>
+<script>
+/* ============================================================
+   P3：電阻式 —— 靠近只是凹下去，壓下去才通
+   ============================================================ */
+(function () {
+  var svg = document.getElementById('rs');
+  if (!svg) return;
+
+  var top   = document.getElementById('rs-top');
+  var spark = document.getElementById('rs-spark');
+  var hit   = document.getElementById('rs-hit');
+  var stEl  = document.getElementById('rs-state');
+  var rlEl  = document.getElementById('rs-rl');
+  var rrEl  = document.getElementById('rs-rr');
+  var xEl   = document.getElementById('rs-x');
+
+  var vcur = document.getElementById('vcursor');
+  function setFlip(on) { if (vcur) vcur.classList.toggle('flipped', on); }
+
+  var REST = 134, HOVER = 146, PRESS = 182;
+  var BOTTOM = 182;                 // 下膜的位置
+  var spacers = [].slice.call(svg.querySelectorAll('.rs-spacer'));
+
+  // 整片上膜（左電極 → 右電極）的總電阻。觸點把它切成兩段，
+  // 兩段加起來固定，比例才是位置 —— 這就是「分壓」的意思。
+  var RTOT = 640;
+  var X0 = 96, X1 = 508;
+
+  var DIP = 78;                     // 壓陷的半寬（viewBox 單位）
+  var px = 280, target = REST, cur = REST;
+  var pressing = false, inside = false;
+
+  function draw() {
+    var cy = 2 * cur - REST;          // 讓曲線最低點剛好落在 cur
+    top.setAttribute('d',
+      'M 96 ' + REST +
+      ' L ' + (px - DIP) + ' ' + REST +
+      ' Q ' + px + ' ' + cy + ' ' + (px + DIP) + ' ' + REST +
+      ' L 508 ' + REST);
+    spark.setAttribute('cx', px);
+
+    // 間隔點是「立在下膜上的柱子」，上膜壓下來時要跟著變矮。
+    // 上膜在 x 處的高度：拋物線 dip = 4t(1-t)(cur-REST)，t 是該點在彎曲段的位置。
+    for (var i = 0; i < spacers.length; i++) {
+      var sp = spacers[i];
+      var sx = parseFloat(sp.getAttribute('x')) + 3.5;
+      var t  = (sx - px + DIP) / (2 * DIP);
+      var fy = (t > 0 && t < 1)
+             ? REST + 4 * t * (1 - t) * (cur - REST)
+             : REST;
+      sp.setAttribute('y', fy.toFixed(1));
+      sp.setAttribute('height', Math.max(2.5, BOTTOM - fy).toFixed(1));
+    }
+  }
+
+  var lastState = '';
+
+  function sync() {
+    var on = cur > PRESS - 5;
+    var label = on ? 'contact' : (inside ? 'near' : 'idle');
+    if (label === lastState) return;
+    lastState = label;
+
+    svg.classList.toggle('touch', on);
+    if (on) {
+      var x  = Math.min(1, Math.max(0, (px - X0) / (X1 - X0)));
+      var rl = Math.round(RTOT * x);
+      var rr = RTOT - rl;
+
+      stEl.textContent = '已接觸';
+      stEl.classList.add('on');
+      rlEl.textContent = rl + ' Ω';
+      rlEl.classList.add('on');
+      rrEl.textContent = rr + ' Ω';
+      rrEl.classList.add('on');
+      xEl.textContent = (x * 100).toFixed(0) + '%';
+      xEl.classList.add('on');
+    } else {
+      stEl.textContent = (label === 'near') ? '已接近' : '未接觸';
+      stEl.classList.remove('on');
+      rlEl.textContent = '∞';
+      rlEl.classList.remove('on');
+      rrEl.textContent = '∞';
+      rrEl.classList.remove('on');
+      xEl.textContent = '—';
+      xEl.classList.remove('on');
+    }
+  }
+
+  function tick() {
+    cur += (target - cur) * 0.2;
+    if (Math.abs(target - cur) < 0.4) cur = target;
+    draw();
+    sync();
+    requestAnimationFrame(tick);
+  }
+
+  hit.addEventListener('pointermove', function (e) {
+    var r = svg.getBoundingClientRect();
+    px = Math.max(X0 + DIP, Math.min(X1 - DIP, (e.clientX - r.left) / r.width * 560));
+    inside = true;
+    target = pressing ? PRESS : HOVER;
+    if (lastState === 'contact') lastState = '';   // 座標要跟著移動更新
+  });
+
+  // 手移到圖上就翻過來，變成由上往下壓（跟自電容那頁同一套動作）
+  hit.addEventListener('pointerenter', function () { setFlip(true); });
+
+  hit.addEventListener('pointerdown', function () {
+    pressing = true;
+    inside = true;
+    target = PRESS;
+    // 注意：這裡不能 preventDefault()。取消 pointerdown 會讓瀏覽器一併抑制
+    // 之後的相容 mouse 事件，虛擬指針（聽 pointermove）與其他互動都會跟著卡住。
+    // 防選字改用 CSS 的 user-select: none。
+  });
+
+  window.addEventListener('pointerup', function () {
+    pressing = false;
+    target = inside ? HOVER : REST;
+  });
+
+  hit.addEventListener('pointerleave', function () {
+    inside = false;
+    pressing = false;
+    target = REST;
+    setFlip(false);
+  });
+
+  if (window.Reveal && Reveal.on) {
+    Reveal.on('slidechanged', function (e) {
+      if (!e.currentSlide.contains(svg)) {
+        inside = false; pressing = false; target = REST; lastState = '';
+        setFlip(false);
+      }
+    });
+  }
+
+  draw(); sync();
+  requestAnimationFrame(tick);
+})();
+
+/* ============================================================
+   互電容矩陣：逐行掃描 + 實測讀數
+   - Tx 逐行激勵（一次一行），該行的 Rx 逐列讀值
+   - 讀到的值寫在交點下方；沒掃到的格子顯示 —
+   - 指標移到格子 = 一根手指；點擊 = 釘住（最多兩根）
+   - 手指壓住的那一格，互電容下降 DROP（能量被分走）
+   ============================================================ */
+(function () {
+  var svg = document.getElementById('mtx');
+  if (!svg) return;
+
+  var COLS = [66, 192, 318, 444];         // Rx 位置
+  var ROWS = [62, 134, 206, 278];         // Tx 位置
+  var NC = COLS.length, NR = ROWS.length;
+  var NS = 'http://www.w3.org/2000/svg';
+
+  var BASE   = 2.50;                      // 基準互電容 (pF)
+  var DROP   = 0.47;                      // 手指覆蓋時下降的比例
+  var FULL   = 3.00;                      // 橫條滿刻度
+  var ROW_MS = 520;                       // 每一行的掃描時間（想更慢就加大）
+  var COL_MS = ROW_MS / NC;               // 行內逐列讀取的間隔
+
+  var gCells = document.getElementById('mtx-cells');
+  var gHit   = document.getElementById('mtx-hit');
+  var txLines = [].slice.call(document.querySelectorAll('#mtx-tx .ln'));
+  var rxLines = [].slice.call(document.querySelectorAll('#mtx-rx .ln'));
+  var barsEl  = document.getElementById('ro-bars');
+  var rowEl   = document.getElementById('ro-row');
+  var footEl  = document.getElementById('ro-foot');
+
+  function mk(tag, attrs) {
+    var n = document.createElementNS(NS, tag);
+    for (var k in attrs) n.setAttribute(k, attrs[k]);
+    return n;
+  }
+
+  var cells = [], vals = [], baseVal = [];
+  var lastVal = [], lastLow = [];       // 每一格「上一輪掃到」的值（控制器有記憶）
+  var pins = [], hover = null;
+
+  // 給每個交點一點固定微擾，讓讀數看起來像真的在量
+  for (var k0 = 0; k0 < NR * NC; k0++) {
+    baseVal.push(BASE + (((k0 * 37) % 9) - 4) * 0.011);
+    lastVal.push(null);
+    lastLow.push(false);
+  }
+
+  // ── 建立 16 個格子（只建一次，之後只改 class / 文字）──
+  for (var r = 0; r < NR; r++) {
+    for (var c = 0; c < NC; c++) {
+      var cx = COLS[c], cy = ROWS[r];
+
+      var g = mk('g', { class: 'cell' });
+      g.appendChild(mk('circle', { class: 'ring', cx: cx, cy: cy, r: 16 }));
+      g.appendChild(mk('circle', { class: 'dot',  cx: cx, cy: cy, r: 5.5 }));
+
+      var lbl = mk('text', {
+        class: 'lbl',
+        x: c === NC - 1 ? cx - 16 : cx + 16,
+        y: cy - 18,
+        'text-anchor': c === NC - 1 ? 'end' : 'start'
+      });
+      lbl.textContent = 'Rx' + (c + 1) + '·Tx' + (r + 1);
+      g.appendChild(lbl);
+
+      var v = mk('text', { class: 'val idle', x: cx, y: cy + 27 });
+      v.textContent = '—';
+      g.appendChild(v);
+
+      gCells.appendChild(g);
+      cells.push(g);
+      vals.push(v);
+
+      var h = mk('circle', { class: 'hit', cx: cx, cy: cy, r: 32 });
+      h.__r = r; h.__c = c;
+      gHit.appendChild(h);
+      h.addEventListener('pointerenter', function () {
+        hover = { r: this.__r, c: this.__c };
+        update();
+      });
+      h.addEventListener('pointerleave', function () {
+        if (hover && hover.r === this.__r && hover.c === this.__c) {
+          hover = null;
+          update();
+        }
+      });
+      h.addEventListener('click', function () { toggle(this.__r, this.__c); });
+    }
+  }
+
+  // ── 右側：4 條橫條（只建一次）──
+  var barRow = [], barV = [], barFill = [];
+  for (var b = 0; b < NC; b++) {
+    var row = document.createElement('div');
+    row.className = 'bar-row';
+    row.innerHTML =
+      '<span class="bar-k">Rx' + (b + 1) + '</span>' +
+      '<span class="bar-v">—</span>' +
+      '<span class="bar-track"><i></i></span>';
+    barsEl.appendChild(row);
+    barRow.push(row);
+    barV.push(row.querySelector('.bar-v'));
+    barFill.push(row.querySelector('.bar-track i'));
+  }
+
+  function pinIdx(r, c) {
+    for (var i = 0; i < pins.length; i++) {
+      if (pins[i].r === r && pins[i].c === c) return i;
+    }
+    return -1;
+  }
+  function covered(r, c) {
+    if (pinIdx(r, c) >= 0) return true;
+    return !!(hover && hover.r === r && hover.c === c);
+  }
+  function reading(r, c) {
+    var v = baseVal[r * NC + c];
+    return covered(r, c) ? v * (1 - DROP) : v;
+  }
+
+  function toggle(r, c) {
+    var i = pinIdx(r, c);
+    if (i >= 0) pins.splice(i, 1);
+    else { pins.push({ r: r, c: c }); if (pins.length > 2) pins.shift(); }
+    update();
+  }
+
+  // ── 掃描狀態 ──
+  var scanRow = 0, scanCol = -1, rowT0 = 0;
+
+  function tick(t) {
+    if (!rowT0) rowT0 = t;
+    var e = t - rowT0;
+
+    if (e >= ROW_MS) {                    // 這一行掃完，換下一行
+      scanRow = (scanRow + 1) % NR;
+      rowT0 = t;
+      scanCol = -1;
+      update();
+    } else {
+      var col = Math.floor(e / COL_MS);   // 行內逐列讀取
+      if (col >= NC) col = NC - 1;
+      if (col !== scanCol) { scanCol = col; update(); }
+    }
+    requestAnimationFrame(tick);
+  }
+
+  function update() {
+    // 1) 線：釘住的全亮，正在掃的那行次亮
+    txLines.forEach(function (ln) {
+      var k = +ln.getAttribute('data-r');
+      var isPin = pins.some(function (p) { return p.r === k; });
+      ln.classList.toggle('hot', isPin);
+      ln.classList.toggle('scan', !isPin && k === scanRow);
+    });
+    rxLines.forEach(function (ln) {
+      var k = +ln.getAttribute('data-c');
+      ln.classList.toggle('hot', pins.some(function (p) { return p.c === k; }));
+    });
+
+    // 2) 16 個格子：狀態 + 讀數
+    for (var r = 0; r < NR; r++) {
+      for (var c = 0; c < NC; c++) {
+        var i = r * NC + c;
+        var pi = pinIdx(r, c);
+        var cls = 'cell';
+        if (pi >= 0) cls += ' p' + pi;
+        else if (hover && hover.r === r && hover.c === c) cls += ' hov';
+        cells[i].setAttribute('class', cls);
+
+        // 掃到就把值寫進記憶；手指壓著的那格則即時反應
+        var cov = covered(r, c);
+        var fresh = (r === scanRow && c <= scanCol);
+        if (fresh) {
+          lastVal[i] = reading(r, c);
+          lastLow[i] = cov;
+        }
+
+        var shown = null, cls = 'val';
+        if (cov) {                                   // 手指壓著：即時讀數
+          shown = reading(r, c);
+          cls = 'val low';
+        } else if (lastVal[i] !== null) {            // 掃過的記憶值
+          shown = lastVal[i];
+          cls = 'val' + (fresh ? '' : ' old') + (lastLow[i] ? ' low' : '');
+        }
+
+        if (shown === null) {
+          vals[i].textContent = '—';
+          vals[i].setAttribute('class', 'val idle');
+        } else {
+          vals[i].textContent = shown.toFixed(2);
+          vals[i].setAttribute('class', cls);
+        }
+      }
+    }
+
+    // 3) 右側面板：當前這一行的 4 個 Rx 讀值（跟格子同一套邏輯）
+    rowEl.textContent = 'Tx ' + (scanRow + 1);
+    for (var b2 = 0; b2 < NC; b2++) {
+      var bi = scanRow * NC + b2;
+      var bcov = covered(scanRow, b2);
+      var bshow = null, blow = false, bold = false;
+
+      if (bcov) {
+        bshow = reading(scanRow, b2);
+        blow = true;
+      } else if (lastVal[bi] !== null) {
+        bshow = lastVal[bi];
+        blow = lastLow[bi];
+        bold = (b2 > scanCol);            // 這一輪還沒讀到的列
+      }
+
+      if (bshow === null) {
+        barV[b2].textContent = '—';
+        barFill[b2].style.width = '0%';
+        barRow[b2].className = 'bar-row';
+      } else {
+        barV[b2].textContent = bshow.toFixed(2);
+        barFill[b2].style.width = Math.round(bshow / FULL * 100) + '%';
+        barRow[b2].className = 'bar-row' + (blow ? ' low' : '') + (bold ? ' old' : '');
+      }
+    }
+
+    // 4) 底部說明
+    if (pins.length === 2) {
+      var dx = pins[1].c - pins[0].c;
+      var dy = pins[1].r - pins[0].r;
+      footEl.innerHTML = '兩點各自獨立 → <b>兩指相距 ' +
+        Math.sqrt(dx * dx + dy * dy).toFixed(1) + ' 格</b>';
+    } else if (pins.length === 1) {
+      footEl.innerHTML = '已鎖定 <b>1</b> 根手指';
+    } else {
+      footEl.innerHTML = '一輪掃描 ' + (ROW_MS * NR / 1000).toFixed(1) + ' 秒';
+    }
+  }
+
+  // 匯出 PDF / 列印時沒有掃描動畫，先把整張表填滿
+  // （print-pdf 的 class 是 Reveal 稍後才加的，所以同時看網址）
+  function fillAll() {
+    for (var pz = 0; pz < NR * NC; pz++) {
+      lastVal[pz] = baseVal[pz];
+      lastLow[pz] = false;
+    }
+    scanCol = NC - 1;
+  }
+  if (/print-pdf/.test(window.location.search) ||
+      document.documentElement.classList.contains('print-pdf')) {
+    fillAll();
+  }
+  window.addEventListener('beforeprint', function () {
+    fillAll();
+    update();
+  });
+
+  update();
+  requestAnimationFrame(tick);
+
+  // 切頁時清掉懸停殘影（釘住的不清）
+  if (window.Reveal && Reveal.on) {
+    Reveal.on('slidechanged', function () {
+      if (hover) { hover = null; update(); }
+    });
+  }
+})();
+</script>
+<script src="vcursor.js"></script>
+</body>
+</html>
