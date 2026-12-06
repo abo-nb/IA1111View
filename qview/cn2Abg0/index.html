@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>虯髯客傳 · 雙人口述分工稿</title>
+<style>
+  :root {
+    --paper:#fbf7ef; --ink:#241f1a; --ink2:#5a5148; --rule:#ddd2bf;
+    --a:#9c4a1a; --a-bg:#f6ece0; --b:#2b6a78; --b-bg:#e6eef0;
+    --card:#fffdf8;
+  }
+  * { box-sizing:border-box; }
+  body {
+    margin:0; padding:0 20px 96px; background:var(--paper); color:var(--ink);
+    font-family:"Songti TC","PMingLiU","MingLiU","Songti SC","Noto Serif CJK TC","Source Han Serif TC",serif;
+    font-size:17px; line-height:1.9; -webkit-text-size-adjust:100%;
+    background-image:radial-gradient(#00000006 1px,transparent 1px); background-size:3px 3px;
+  }
+  .wrap { max-width:800px; margin:0 auto; }
+  header { padding:52px 0 24px; border-bottom:2px solid var(--ink); }
+  h1 { font-size:33px; margin:0 0 6px; letter-spacing:.16em; font-weight:700; }
+  .sub { color:var(--ink2); font-size:14px; letter-spacing:.08em; }
+  .lede { margin:18px 0 0; font-size:15px; color:var(--ink2); line-height:1.9; }
+
+  /* 分工卡 */
+  .plans { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin:26px 0 8px; }
+  .plan { border:1px solid var(--rule); background:var(--card); border-radius:4px;
+    padding:14px 16px; }
+  .plan.a { border-top:3px solid var(--a); }
+  .plan.b { border-top:3px solid var(--b); }
+  .plan .nm { font-size:20px; font-weight:700; letter-spacing:.1em; }
+  .plan.a .nm { color:var(--a); }
+  .plan.b .nm { color:var(--b); }
+  .plan .num { font-size:26px; font-variant-numeric:tabular-nums; letter-spacing:.02em; }
+  .plan .lbl { font-size:12px; color:#a99a83; letter-spacing:.08em;
+    font-family:ui-sans-serif,"PingFang SC",sans-serif; }
+  .plan .rows { margin-top:8px; font-size:13.5px; color:var(--ink2); line-height:1.8; }
+  .plan .rows b { color:var(--ink); font-weight:600; }
+
+  /* 段落標題 */
+  h2.para { margin:48px 0 18px; padding:0 0 9px; border-bottom:1px solid var(--rule);
+    font-size:16px; font-weight:400; display:flex; align-items:baseline; gap:10px;
+    flex-wrap:wrap; }
+  h2.para .pno { font-size:12px; letter-spacing:.1em; color:#fff; background:var(--ink);
+    padding:2px 8px; border-radius:2px;
+    font-family:ui-sans-serif,"PingFang SC",sans-serif; }
+  h2.para .ptitle { font-weight:700; letter-spacing:.12em; }
+  h2.para .pwho { margin-left:auto; font-size:12.5px; color:#a99a83; letter-spacing:.1em;
+    font-family:ui-sans-serif,"PingFang SC",sans-serif; }
+
+  section.seg { margin:0 0 24px; padding:12px 0 12px 16px; border-left:3px solid transparent; }
+  section.seg.role-a { border-left-color:var(--a); }
+  section.seg.role-b { border-left-color:var(--b); }
+  .seghead { display:flex; align-items:center; gap:10px; margin-bottom:9px;
+    font-family:ui-sans-serif,"PingFang SC","Microsoft YaHei",sans-serif; font-size:12px;
+    color:#a99a83; letter-spacing:.06em; }
+  .seghead .no { color:var(--ink2); }
+  .seghead .sub { margin-left:6px; color:#bcae98; }
+  .seghead .who { font-weight:700; font-size:13px; color:#fff; padding:1px 9px;
+    border-radius:11px; letter-spacing:.05em; }
+  .role-a .who { background:var(--a); }
+  .role-b .who { background:var(--b); }
+  .seghead .stat { margin-left:auto; }
+
+  .orig { font-size:19px; line-height:2.05; text-align:justify; text-indent:2em; }
+  .trans { margin-top:11px; padding:13px 17px; background:var(--card);
+    border:1px solid var(--rule); border-radius:3px; font-size:16.5px; line-height:1.95;
+    color:#3a332b; text-align:justify; text-indent:2em; }
+  .role-a .trans { background:var(--a-bg); border-color:#e6d3bd; }
+  .role-b .trans { background:var(--b-bg); border-color:#cfdfe2; }
+  .trans::before { content:"述"; display:inline-block; text-indent:0; font-size:11px;
+    color:#fff; background:#a99a83; padding:1px 5px; border-radius:2px; margin-right:8px;
+    vertical-align:2px; letter-spacing:0; font-family:ui-sans-serif,"PingFang SC",sans-serif; }
+
+  .appendix { margin-top:60px; padding-top:24px; border-top:2px solid var(--ink); }
+  .appendix h3 { font-size:17px; margin:0 0 6px; letter-spacing:.08em; }
+  .appendix p { color:var(--ink2); font-size:14px; margin:0 0 14px; line-height:1.85; }
+  table { width:100%; border-collapse:collapse; font-size:14px; margin-bottom:32px;
+    font-family:ui-sans-serif,"PingFang SC","Microsoft YaHei",sans-serif; }
+  th,td { padding:7px 8px; border-bottom:1px solid var(--rule); text-align:left; }
+  th { font-size:12px; color:var(--ink2); font-weight:600; letter-spacing:.05em; }
+  td.n,th.n { text-align:right; font-variant-numeric:tabular-nums; }
+  .tag-a { color:var(--a); font-weight:700; }
+  .tag-b { color:var(--b); font-weight:700; }
+  footer { margin-top:36px; font-size:13px; color:#a99a83; text-align:center; }
+
+  @media (max-width:600px) {
+    body { font-size:16px; padding:0 14px 64px; }
+    h1 { font-size:26px; letter-spacing:.08em; }
+    .plans { grid-template-columns:1fr; }
+    .orig { font-size:17.5px; }
+    .trans { font-size:15.5px; padding:11px 13px; }
+    section.seg { padding-left:11px; }
+  }
+  @media print {
+    body { background:#fff; padding:0; font-size:11pt; }
+    .trans { background:#fff !important; }
+    section.seg { break-inside:avoid; }
+    h2.para { break-after:avoid; }
+    .plans { break-inside:avoid; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>虯髯客傳</h1>
+  <div class="sub">唐·杜光庭　雙人口述分工稿 · 原文與白話對照</div>
+  <div class="lede">
+    全篇依原文 <b>6 個自然段</b> 編排，段內再分為 <b>18 個口述小節</b>
+    （切口都落在句號或對話輪次上，不跨段）。甲乙兩方按「對半分」分工，
+    各自連續負責一段範圍，只在第 10 節開頭換手一次
+    ——原文「及期，入太原。…」
+  </div>
+</header>
+
+<div class="plans">
+  <div class="plan a">
+    <div class="nm">甲</div>
+    <div class="num">1504<span class="lbl"> 字 · 52%</span></div>
+    <div class="rows">
+      節次：<b>1–9</b>（共 9 節）<br>
+      範圍：<b>第 1 段 — 第 3 段前 5 節</b><br>
+      開場：由甲起講
+    </div>
+  </div>
+  <div class="plan b">
+    <div class="nm">乙</div>
+    <div class="num">1391<span class="lbl"> 字 · 48%</span></div>
+    <div class="rows">
+      節次：<b>10–18</b>（共 9 節）<br>
+      範圍：<b>第 3 段後 2 節 — 第 6 段</b><br>
+      換手：第 10 節接講
+    </div>
+  </div>
+</div>
+
+<h2 class="para"><span class="pno">第 1 段</span>
+  <span class="ptitle">楊素驕貴</span>
+  <span class="pwho">甲</span></h2><section class="seg role-a">
+  <div class="seghead">
+    <span class="no">第 1 節<span class="sub">本段 1/1</span></span>
+    <span class="who">甲</span>
+    <span class="stat">譯文 161 字</span>
+  </div>
+  <div class="orig">隋煬帝之幸江都也，命司空楊素守西京。素驕貴，又以時亂，天下之權重望崇者，莫我若也。奢貴自奉，禮異人臣。每公卿入言，賓客上謁，未嘗不踞床而見，令美人捧出，侍婢羅列，頗僭於上。末年愈甚，無復知所負荷，有扶危持顛之心。</div>
+  <div class="trans">隋煬帝巡幸江都的時候，命司空楊素留守西京長安。楊素驕橫顯貴，又認為時局混亂，天下權勢最重、聲望最高的人沒有比得上自己的。他生活奢豪，一切禮儀享受都超出人臣的本分。每逢公卿入內奏事、賓客登門求見，他沒有一次不是靠在坐床上接見，讓美人簇擁著出來，侍女排列兩旁，很是僭越，幾乎比同皇帝。到了末年越發厲害，再也不去想自己肩負的責任，反倒自負有挽救危局、扶持傾覆的擔當。</div>
+</section><h2 class="para"><span class="pno">第 2 段</span>
+  <span class="ptitle">紅拂夜奔</span>
+  <span class="pwho">甲</span></h2><section class="seg role-a">
+  <div class="seghead">
+    <span class="no">第 2 節<span class="sub">本段 1/3</span></span>
+    <span class="who">甲</span>
+    <span class="stat">譯文 203 字</span>
+  </div>
+  <div class="orig">一日，衛公李靖以布衣上謁，獻奇策，素亦踞見。公前揖曰：“天下方亂，英雄競起。公為帝室重臣，須以收羅豪傑為心，不宜踞見賓客。”素斂容而起，謝公，與語大悅，收其策而退。當公之騁辯也，一妓有殊色，執紅拂立於前，獨目公。公既去，而執拂者臨軒指吏曰：“問去者處士第幾，住何處？”公具以對，妓誦而去。公歸逆旅。</div>
+  <div class="trans">一天，後來被封為衛國公的李靖還是平民身份，前來拜見，獻上奇策，楊素仍舊踞床接見。李靖上前作揖說：“天下正亂，英雄競相起事。您是皇室重臣，應當把收羅豪傑放在心上，不該踞坐著接見賓客。”楊素神色一肅，站起身來，向李靖謝過，同他交談，十分高興，收下他的策論才退下。當李靖侃侃而談的時候，有一名侍女容貌出眾，手執紅色拂塵站在前面，只管盯著他看。李靖走後，這位執拂的侍女走到廊下，指著小吏說：“去問那位剛走的處士排行第幾、住在哪裡。”李靖一一作答，侍女默誦一遍便走了。李靖回到旅店。</div>
+</section><section class="seg role-a">
+  <div class="seghead">
+    <span class="no">第 3 節<span class="sub">本段 2/3</span></span>
+    <span class="who">甲</span>
+    <span class="stat">譯文 154 字</span>
+  </div>
+  <div class="orig">其夜五更初，忽聞叩門而聲低者，公起問焉，乃紫衣帶帽人，杖揭一囊。公問誰，曰：“妾，楊家之紅拂妓也。”公遽延入。脫去衣帽，乃十八九佳麗人也，素面畫衣而拜。公驚答拜。曰：“妾侍楊司空久，閱天下之人多矣，無如公者。絲蘿非獨生，願託喬木，故來奔耳。”</div>
+  <div class="trans">當天夜裡五更初，忽然聽見有人低聲叩門，李靖起身詢問，來人一身紫衣、頭戴帽子，用手杖挑著一個口袋。李靖問是誰，答道：“我是楊家的紅拂妓。”李靖連忙請她進來。她脫下外衣和帽子，竟是個十八九歲的絕色女子，素面朝天，衣著華美，向李靖下拜。李靖驚惶地回拜。她說：“我侍奉楊司空很久，見過天下的人多了，沒有一個比得上您。菟絲女蘿不能獨自生長，總想依託喬木，所以我來投奔您。”</div>
+</section><section class="seg role-a">
+  <div class="seghead">
+    <span class="no">第 4 節<span class="sub">本段 3/3</span></span>
+    <span class="who">甲</span>
+    <span class="stat">譯文 179 字</span>
+  </div>
+  <div class="orig">公曰：“楊司空權重京師，如何？”曰：“彼尸居餘氣，不足畏也。諸妓知其無成，去者眾矣，彼亦不甚逐也。計之詳矣，幸無疑焉。”問其姓，曰：“張。”問其伯仲之次，曰：“最長。”觀其肌膚儀狀，言詞氣性，真天人也。公不自意獲之，愈喜愈懼，瞬息萬慮不安，而窺戶者無停履。數日，亦聞追討之聲，意亦非峻。乃雄服乘馬，排闥而去，將歸太原。</div>
+  <div class="trans">李靖說：“楊司空在京城權大勢重，這可怎麼辦？”她說：“他不過是尸居餘氣，不值得害怕。侍女們知道他成不了事，跑掉的很多，他也並不怎麼追究。我盤算得很周詳，希望您不要疑慮。”問她姓什麼，說：“姓張。”問她排行第幾，說：“最大。”看她的肌膚儀態、言詞性情，真像天仙一樣。李靖沒想到能得到她，越高興越害怕，瞬息之間萬種憂慮，坐立不安，不斷到門口張望。過了幾天，也聽到追查的風聲，但勢頭並不急迫。於是張氏換上男裝，兩人騎馬，推門而出，打算回太原去。</div>
+</section><h2 class="para"><span class="pno">第 3 段</span>
+  <span class="ptitle">靈石遇虯髯</span>
+  <span class="pwho">甲 → 乙</span></h2><section class="seg role-a">
+  <div class="seghead">
+    <span class="no">第 5 節<span class="sub">本段 1/7</span></span>
+    <span class="who">甲</span>
+    <span class="stat">譯文 148 字</span>
+  </div>
+  <div class="orig">行次靈石旅舍，既設床，爐中烹肉且熟。張氏以髮長委地，立梳床前。公方刷馬。忽有一人，中形，赤髯如虯，乘蹇驢而來。投革囊於爐前，取枕欹臥，看張梳頭。公怒甚，未決，猶親刷馬。張熟視其面，一手握髮，一手映身搖示公，令勿怒。</div>
+  <div class="trans">路上住在靈石縣的旅舍，床鋪已經鋪好，爐子上煮的肉快熟了。張氏因為頭髮長得拖到地上，就站在床前梳頭，李靖正在刷馬。忽然來了一個人，中等身材，滿腮紅鬍子蜷曲如小龍，騎著一頭跛驢。他把皮口袋往爐前一扔，拿過枕頭斜躺下來，看張氏梳頭。李靖非常生氣，還沒有發作，仍舊親自刷馬。張氏仔細端詳那人的臉，一手握髮，一手在身後搖動示意李靖，叫他不要發怒。</div>
+</section><section class="seg role-a">
+  <div class="seghead">
+    <span class="no">第 6 節<span class="sub">本段 2/7</span></span>
+    <span class="who">甲</span>
+    <span class="stat">譯文 180 字</span>
+  </div>
+  <div class="orig">急急梳頭畢，斂衽前問其姓。臥客答曰：“姓張。”曰：“妾亦姓張，合是妹。”遽拜之，問第幾。曰：“第三。”因問妹第幾，曰：“最長。”遂喜曰：“今夕多幸，逢一妹。”張氏遙呼：“李郎且來見三兄！”公驟拜之。遂環坐。曰：“煮者何肉？”曰：“羊肉，計已熟矣。”客曰：“飢。”公出市胡餅，客抽腰間匕首，切肉共食。食竟，餘肉亂切送驢前食之，甚速。</div>
+  <div class="trans">她急忙把頭梳完，整整衣襟上前問客人姓氏。躺著的客人答道：“姓張。”張氏說：“我也姓張，那該是妹妹。”連忙下拜，問他排行第幾。答道：“第三。”客人又問妹妹排行第幾，說：“最大。”客人便高興地說：“今晚真是萬幸，遇上一妹。”張氏遠遠招呼：“李郎快來見三哥！”李靖急忙上前下拜。於是三人圍坐。客人問：“煮的是什麼肉？”李靖說：“羊肉，估摸著已經熟了。”客人說：“我餓了。”李靖出門買來胡餅，客人抽出腰間匕首，切肉一同吃。吃完，把剩下的肉胡亂切碎送到驢跟前餵驢，動作極快。</div>
+</section><section class="seg role-a">
+  <div class="seghead">
+    <span class="no">第 7 節<span class="sub">本段 3/7</span></span>
+    <span class="who">甲</span>
+    <span class="stat">譯文 132 字</span>
+  </div>
+  <div class="orig">客曰：“觀李郎之行，貧士也，何以致斯異人？”曰：“靖雖貧，亦有心者焉。他人見問，故不言。兄之問，則不隱耳。”具言其由。曰：“然，則將何之？”曰：“將避地太原。”曰：“然，吾故非君所致也。”曰：“有酒乎？”曰：“主人西，則酒肆也。”公取酒一斗。</div>
+  <div class="trans">客人說：“看李郎這副行裝，是個窮書生，怎麼得到這樣一位非凡的女子？”李靖說：“我雖然窮，也是有心思的人。別人問起，我本不肯說；兄長問，就不隱瞞了。”於是把經過全說了。客人問：“那麼你要到哪裡去？”李靖說：“要到太原避一避。”客人說：“原來如此，我本來就不是你要投奔的人。”又問：“有酒嗎？”李靖說：“店主人家西邊就是酒鋪。”便去打了一斗酒。</div>
+</section><section class="seg role-a">
+  <div class="seghead">
+    <span class="no">第 8 節<span class="sub">本段 4/7</span></span>
+    <span class="who">甲</span>
+    <span class="stat">譯文 186 字</span>
+  </div>
+  <div class="orig">既巡，客曰：“吾有少下酒物，李郎能同之乎？”曰：“不敢。”於是開革囊，取一人頭並心肝。卻頭囊中，以匕首切心肝，共食之。曰：“此人天下負心者，銜之十年，今始獲之，吾憾釋矣。”又曰：“觀李郎儀形器宇，真丈夫也，亦聞太原有異人乎？”曰：“嘗識一人，愚謂之真人也。其餘將帥而已。”曰：“何姓？”曰：“靖之同姓。”曰：“年幾？”曰：“僅二十。”曰：“今何為？”曰：“州將之子。”</div>
+  <div class="trans">喝過一巡，客人說：“我有一點下酒的東西，李郎能同我一起用嗎？”李靖說：“不敢當。”於是客人打開皮口袋，取出一顆人頭和心肝，把人頭放回袋裡，用匕首切開心肝，兩人同吃。客人說：“這人是天下最負心的，我記恨他十年，今天才捉到他，我的恨消了。”又說：“看李郎的儀表氣度，真是大丈夫，可曾聽說太原有非凡的人物？”李靖說：“曾認識一個人，我認他是真命天子，其餘的不過是將帥之才罷了。”問：“姓什麼？”答：“與我同姓。”問：“多大年紀？”答：“剛二十歲。”問：“現在做什麼？”答：“是本州守將的兒子。”</div>
+</section><section class="seg role-a">
+  <div class="seghead">
+    <span class="no">第 9 節<span class="sub">本段 5/7</span></span>
+    <span class="who">甲</span>
+    <span class="stat">譯文 161 字</span>
+  </div>
+  <div class="orig">曰：“似矣。亦須見之，李郎能致吾一見乎？”曰：“靖之友劉文靜者，與之狎，因文靜見之可也。然兄何為？”曰：“望氣者言太原有奇氣，使訪之。李郎明發，何日到太原？”靖計之日。曰：“達之明日，日方曙，候我於汾陽橋。”言訖，乘驢而去，其行若飛，回顧已失。公與張氏且驚且喜，久之，曰：“烈士不欺人，固無畏。”促鞭而行。</div>
+  <div class="trans">客人說：“像了。也得見見他，李郎能讓我見他一面嗎？”李靖說：“我的朋友劉文靜和他親近，通過劉文靜見他就可以。可兄長見他做什麼？”客人說：“望氣的人說太原有奇氣，讓我去訪一訪。李郎明天動身，哪天到太原？”李靖算了日子。客人說：“到的第二天，天剛亮，在汾陽橋上等我。”說完，騎上驢就走，快得像飛，回頭之間已經不見。李靖和張氏又驚又喜，過了許久才說：“剛烈之士不會騙人，本來不必害怕。”便快馬加鞭趕路。</div>
+</section><section class="seg role-b">
+  <div class="seghead">
+    <span class="no">第 10 節<span class="sub">本段 6/7</span></span>
+    <span class="who">乙</span>
+    <span class="stat">譯文 115 字</span>
+  </div>
+  <div class="orig">及期，入太原。果復相見。大喜，偕詣劉氏，詐謂文靜曰：“有善相者思見郎君，請迎之。”文靜素奇其人，一旦聞有客善相，遽致使迎之。使回而至，不衫不履，裼裘而來，神氣揚揚，貌與常異。</div>
+  <div class="trans">到了約定的日子，進了太原，果然又相見，非常高興，一同去訪劉文靜。李靖騙劉文靜說：“有位善相面的人想見見郎君，請派人去迎他。”劉文靜一向覺得此人奇特，一聽說有客人善於相面，立刻派使者去迎。使者回來時那人也到了——他不穿罩衫、不穿鞋，敞著皮袍而來，神采飛揚，相貌與常人不同。</div>
+</section><section class="seg role-b">
+  <div class="seghead">
+    <span class="no">第 11 節<span class="sub">本段 7/7</span></span>
+    <span class="who">乙</span>
+    <span class="stat">譯文 146 字</span>
+  </div>
+  <div class="orig">虯髯默然居末坐，見之心死，飲數杯，招靖曰：“真天子也！”公以告劉，劉益喜，自負。既出，而虯髯曰：“吾得十八九矣，然須道兄見之。李郎宜與一妹復入京，某日午時，訪我於馬行東酒樓，下有此驢及瘦驢，即我與道兄俱在其上矣，到即登焉。”又別而去，公與張氏復應之。</div>
+  <div class="trans">虯髯客默默坐在末座，一見之下心就死了，喝了幾杯酒，招呼李靖說：“真是天子！”李靖把這話告訴劉文靜，劉文靜更加高興，頗為自負。出來後，虯髯客說：“我已看出十之八九了，不過還得請我的道兄看一看。李郎該和一妹再進一趟京城，某日中午到馬行東邊的酒樓找我，樓下有這頭驢和一頭瘦驢，就是我和道兄都在樓上，到了就上樓。”又告別而去，李靖和張氏再次應下。</div>
+</section><h2 class="para"><span class="pno">第 4 段</span>
+  <span class="ptitle">太原觀棋</span>
+  <span class="pwho">乙</span></h2><section class="seg role-b">
+  <div class="seghead">
+    <span class="no">第 12 節<span class="sub">本段 1/2</span></span>
+    <span class="who">乙</span>
+    <span class="stat">譯文 194 字</span>
+  </div>
+  <div class="orig">及期訪焉，宛見二乘。攬衣登樓，虯髯與一道士方對飲，見公驚喜，召坐。圍飲十數巡，曰：“樓下櫃中有錢十萬，擇一深穩處駐一妹，某日復會於汾陽橋。”如期至，即道士與虯髯已到矣。俱謁文靜。時方奕棋，揖而話心焉。文靜飛書迎文皇看棋。道士對弈，虯髯與公傍侍焉。俄而文皇到來，精采驚人，長揖而坐。神氣清朗，滿坐風生，顧盼煒如也。</div>
+  <div class="trans">到了日子去訪，果然看見兩頭驢。提起衣襟上樓，虯髯客正和一位道士對飲，見了李靖又驚又喜，招呼坐下。圍坐喝了十幾巡，虯髯客說：“樓下櫃子裡有十萬錢，你挑個深靜穩妥的地方把一妹安頓下，某日再到汾陽橋相會。”到期前往，道士和虯髯客已經先到了。兩人一同去見劉文靜。劉文靜正在下棋，彼此作揖，坐下談心。劉文靜飛快地寫信去請文皇來看棋。道士與劉文靜對局，虯髯客和李靖在旁邊陪著。一會兒文皇到了，神采驚人，長揖之後就座。他神氣清朗，滿座生風，顧盼之間光彩照人。</div>
+</section><section class="seg role-b">
+  <div class="seghead">
+    <span class="no">第 13 節<span class="sub">本段 2/2</span></span>
+    <span class="who">乙</span>
+    <span class="stat">譯文 167 字</span>
+  </div>
+  <div class="orig">道士一見慘然，下棋子曰：“此局全輸矣，於此失卻局哉，救無路矣，復奚言！”罷弈而請去。既出，謂虯髯曰：“此世界非公世界，他方可也。勉之，勿以為念。”因共入京。虯髯曰：“計李郎之程，某日方到。到之明日，可與一妹同詣某坊曲小宅相訪。李郎相從一妹，懸然如磬。欲令新婦祇謁，兼議從容，無前卻也。”言畢，吁嗟而去。</div>
+  <div class="trans">道士一見，神色慘然，落下一子說：“這局棋全輸了，就在這裡失了局，已經無路可救，還說什麼！”便停了棋，請求離去。出來後，他對虯髯客說：“這個世界不是你的世界，別處還可以。努力吧，不要再掛念了。”於是一同進京。虯髯客說：“算李郎的行程，某日才到。到的第二天，可和一妹一同到某坊曲的一座小宅來找我。李郎跟著一妹，窮得家徒四壁，像掛著的磬一樣。我想讓新婦拜見你們，順便從容敘談，可別推辭不去。”說完，嘆息著走了。</div>
+</section><h2 class="para"><span class="pno">第 5 段</span>
+  <span class="ptitle">虯髯讓宅</span>
+  <span class="pwho">乙</span></h2><section class="seg role-b">
+  <div class="seghead">
+    <span class="no">第 14 節<span class="sub">本段 1/4</span></span>
+    <span class="who">乙</span>
+    <span class="stat">譯文 114 字</span>
+  </div>
+  <div class="orig">公策馬而歸，即到京，遂與張氏同往。乃一小版門子，叩之，有應者，拜曰：“三郎令候李郎、一娘子久矣。”延入重門，門愈壯。婢四十人，羅列廷前。奴二十人，引公入東廳。廳之陳設，窮極珍異，巾箱妝奩冠鏡首飾之盛，非人間之物。</div>
+  <div class="trans">李靖策馬而回，很快到了京城，便與張氏同去。只見一扇小木板門，敲了敲，有人應聲，行禮說：“三郎讓我們等候李郎和一娘子很久了。”請他們進去，一道道重門，越往裡門越壯麗。四十名婢女排列庭前，二十名奴僕引李靖進東廳。廳中陳設極其珍奇，箱籠、妝奩、冠鏡、首飾之盛，都不是人間之物。</div>
+</section><section class="seg role-b">
+  <div class="seghead">
+    <span class="no">第 15 節<span class="sub">本段 2/4</span></span>
+    <span class="who">乙</span>
+    <span class="stat">譯文 165 字</span>
+  </div>
+  <div class="orig">巾櫛妝飾畢，請更衣，衣又珍異。既畢，傳云：“三郎來！”乃虯髯紗帽裼裘而來，亦有龍虎之狀，歡然相見。催其妻出拜，蓋亦天人耳。遂延中堂，陳設盤筵之盛，雖王公家不侔也。四人對饌訖，陳女樂二十人，列奏於前，若從天降，非人間之曲。食畢行酒。家人自堂東舁出二十床，各以錦繡帕覆之。既陳，盡去其帕，乃文簿鑰匙耳。</div>
+  <div class="trans">梳洗妝飾完畢，又請他們更衣，衣服也極其珍異。一切停當，裡面傳話：“三郎來了！”只見虯髯客戴紗帽、敞皮袍而來，也有龍虎之相，歡然相見。他催妻子出來拜見，也是一位天仙般的人物。於是請到中堂，筵席陳設之盛，連王公之家也比不上。四人對坐吃罷，擺出二十名女樂，列隊在前演奏，宛如從天而降，不是人間的曲子。吃完傳酒。家人從堂東抬出二十張几案，各用錦繡巾帕蓋著。擺好後揭去巾帕，原來都是賬簿和鑰匙。</div>
+</section><section class="seg role-b">
+  <div class="seghead">
+    <span class="no">第 16 節<span class="sub">本段 3/4</span></span>
+    <span class="who">乙</span>
+    <span class="stat">譯文 195 字</span>
+  </div>
+  <div class="orig">虯髯曰：“此盡寶貨泉貝之數，吾之所有，悉以充贈。何者？欲以此世界求事，當或龍戰三二十載，建少功業。今既有主，住亦何為？太原李氏，真英主也。三五年內，即當太平。李郎以奇物之才，輔清平之主，竭心盡善，必極人臣。一妹以天人之姿，蘊不世之藝，從夫之貴，以盛軒裳。非一妹不能識李郎，非李郎不能榮一妹。起陸之貴，際會如期，虎嘯風生，龍吟雲萃，固非偶然也。”</div>
+  <div class="trans">虯髯客說：“這些都是寶貨錢幣的數目，我所有的，全部送給你們。為什麼？我本想在這個世上求一番事業，或許要龍爭虎鬥二三十年，建立些功業。如今既有真主，我還留在這裡做什麼？太原李氏，是真正的英主。三五年之內，天下就會太平。李郎以超群的才幹，輔佐清平的君主，盡心盡力，必定位極人臣。一妹有天仙般的姿容，懷有世上少有的才藝，隨夫而貴，車服華盛。不是一妹不能識得李郎，不是李郎不能使一妹顯榮。帝王興起之貴，際會如期而至，虎嘯而風生，龍吟而雲聚，本來就不是偶然的。”</div>
+</section><section class="seg role-b">
+  <div class="seghead">
+    <span class="no">第 17 節<span class="sub">本段 4/4</span></span>
+    <span class="who">乙</span>
+    <span class="stat">譯文 136 字</span>
+  </div>
+  <div class="orig">“持餘之贈，以佐真主，贊功業也。勉之哉！此後十年，當東南數千里外有異事，是吾得事之秋也。一妹與李郎可瀝酒東南相賀。”因命家童列拜，曰：“李郎、一妹，是汝主也！”言訖，與其妻從一奴，乘馬而去。數步，遂不復見。公據其宅，乃為豪家，得以助文皇締構之資，遂匡天下。</div>
+  <div class="trans">“拿著我送的東西，去輔佐真主，贊助功業吧。努力啊！此後十年，東南數千里之外會有異事，那就是我成事的年頭。一妹和李郎可以灑酒向東南相賀。”於是命家童列隊下拜，說：“李郎、一妹，就是你們的主人！”說完，與妻子帶一名奴僕，騎馬而去。走出幾步，就再也不見了。李靖據有這座宅第，成了豪富之家，得以資助文皇締造帝業的資財，終於匡定天下。</div>
+</section><h2 class="para"><span class="pno">第 6 段</span>
+  <span class="ptitle">扶余成事</span>
+  <span class="pwho">乙</span></h2><section class="seg role-b">
+  <div class="seghead">
+    <span class="no">第 18 節<span class="sub">本段 1/1</span></span>
+    <span class="who">乙</span>
+    <span class="stat">譯文 159 字</span>
+  </div>
+  <div class="orig">貞觀十年，公以左僕射平章事，適南蠻入奏曰：“有海船千艘，甲兵十萬，入扶餘國，殺其主自立，國已定矣。”公心知虯髯得事也。歸告張氏，具衣拜賀，瀝酒東南祝拜之。乃知真人之興也，非英雄所冀，況非英雄者乎？人臣之謬思亂者，乃螳臂之拒走輪耳。我皇家垂福萬葉，豈虛然哉！或曰：“衛公之兵法，半乃虯髯所傳耳。”</div>
+  <div class="trans">貞觀十年，李靖以左僕射平章事，正好南蠻入朝奏報說：“有海船千艘、甲兵十萬，攻入扶餘國，殺了國君自立，國中已經安定了。”李靖心裡知道是虯髯客成了事。回家告訴張氏，整衣拜賀，灑酒向東南祝禱下拜。由此可知，真命天子的興起，不是英雄所能希求的，何況不是英雄的人呢？做臣子的妄圖作亂，不過是螳臂擋車罷了。我朝皇家垂福萬代，難道是虛話嗎！有人說：“衛公的兵法，有一半是虯髯客傳授的。”</div>
+</section>
+
+<div class="appendix">
+  <h3>附一　分工表（主方案·對半分）</h3>
+  <p>按節連續切分，兩人各講半篇，只在第 10 節前換手一次。</p>
+  <table>
+    <thead><tr><th>人</th><th>節次</th><th>原文範圍</th><th class="n">譯文字數</th><th class="n">佔比</th></tr></thead>
+    <tbody>
+      <tr><td class="tag-a">甲</td><td>1–9</td><td>第 1 段 — 第 3 段前 5 節</td><td class="n">1504</td><td class="n">52%</td></tr>
+      <tr><td class="tag-b">乙</td><td>10–18</td><td>第 3 段後 2 節 — 第 6 段</td><td class="n">1391</td><td class="n">48%</td></tr>
+    </tbody>
+  </table>
+
+  <h3>附二　備選方案·逐節交替</h3>
+  <p>若想一人一節輪著講（像接力），改用這張表；換手 17 次，字數同樣接近。</p>
+  <table>
+    <thead><tr><th>人</th><th>節次</th><th class="n">譯文字數</th></tr></thead>
+    <tbody>
+      <tr><td class="tag-a">甲</td><td>1、3、5、7、9、11、13、15、17</td><td class="n">1370</td></tr>
+      <tr><td class="tag-b">乙</td><td>2、4、6、8、10、12、14、16、18</td><td class="n">1525</td></tr>
+    </tbody>
+  </table>
+
+  <h3>附三　逐節字數</h3>
+  <p>本表按主方案標註歸屬；若採用附二，請忽略「歸屬」列，按奇偶節次分配。</p>
+  <table>
+    <thead><tr><th class="n">節</th><th>段</th><th>歸屬</th><th class="n">原文</th><th class="n">譯文</th></tr></thead>
+    <tbody>
+      <tr><td class="n">1</td><td>第1段</td><td class="tag-a">甲</td><td class="n">89</td><td class="n">161</td></tr><tr><td class="n">2</td><td>第2段</td><td class="tag-a">甲</td><td class="n">120</td><td class="n">203</td></tr><tr><td class="n">3</td><td>第2段</td><td class="tag-a">甲</td><td class="n">96</td><td class="n">154</td></tr><tr><td class="n">4</td><td>第2段</td><td class="tag-a">甲</td><td class="n">121</td><td class="n">179</td></tr><tr><td class="n">5</td><td>第3段</td><td class="tag-a">甲</td><td class="n">87</td><td class="n">148</td></tr><tr><td class="n">6</td><td>第3段</td><td class="tag-a">甲</td><td class="n">113</td><td class="n">180</td></tr><tr><td class="n">7</td><td>第3段</td><td class="tag-a">甲</td><td class="n">81</td><td class="n">132</td></tr><tr><td class="n">8</td><td>第3段</td><td class="tag-a">甲</td><td class="n">126</td><td class="n">186</td></tr><tr><td class="n">9</td><td>第3段</td><td class="tag-a">甲</td><td class="n">114</td><td class="n">161</td></tr><tr><td class="n">10</td><td>第3段</td><td class="tag-b">乙</td><td class="n">69</td><td class="n">115</td></tr><tr><td class="n">11</td><td>第3段</td><td class="tag-b">乙</td><td class="n">101</td><td class="n">146</td></tr><tr><td class="n">12</td><td>第4段</td><td class="tag-b">乙</td><td class="n">129</td><td class="n">194</td></tr><tr><td class="n">13</td><td>第4段</td><td class="tag-b">乙</td><td class="n">119</td><td class="n">167</td></tr><tr><td class="n">14</td><td>第5段</td><td class="tag-b">乙</td><td class="n">85</td><td class="n">114</td></tr><tr><td class="n">15</td><td>第5段</td><td class="tag-b">乙</td><td class="n">122</td><td class="n">165</td></tr><tr><td class="n">16</td><td>第5段</td><td class="tag-b">乙</td><td class="n">141</td><td class="n">195</td></tr><tr><td class="n">17</td><td>第5段</td><td class="tag-b">乙</td><td class="n">102</td><td class="n">136</td></tr><tr><td class="n">18</td><td>第6段</td><td class="tag-b">乙</td><td class="n">121</td><td class="n">159</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<footer>原文據《太平廣記》卷一九三所收本；譯文為白話直譯，供口述使用。</footer>
+</div>
+</body>
+</html>
